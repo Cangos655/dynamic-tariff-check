@@ -69,6 +69,13 @@ async def test_flow_one_field(recorder_mock, enable_custom_integrations, hass: H
     assert again["type"] is FlowResultType.ABORT
 
 
+async def test_open_form_does_not_block_a_new_setup(recorder_mock, enable_custom_integrations, hass: HomeAssistant, no_frontend) -> None:
+    first = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    second = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    assert first["type"] is FlowResultType.FORM
+    assert second["type"] is FlowResultType.FORM
+
+
 async def test_flow_without_dashboard_grid_asks_for_meter(recorder_mock, enable_custom_integrations, hass: HomeAssistant, no_frontend) -> None:
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
     with patch(FLOW, return_value=[]):

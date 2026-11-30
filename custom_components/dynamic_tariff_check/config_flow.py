@@ -89,7 +89,10 @@ class DynamicTariffCheckConfigFlow(ConfigFlow, domain=DOMAIN):
         return DynamicTariffCheckOptionsFlow()
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        await self.async_set_unique_id(DOMAIN)
+        # One entry only. raise_on_progress=False: a form left open (e.g. a
+        # request that timed out while Home Assistant was starting) must not
+        # block a new setup until the next restart.
+        await self.async_set_unique_id(DOMAIN, raise_on_progress=False)
         self._abort_if_unique_id_configured()
 
         errors: dict[str, str] = {}
