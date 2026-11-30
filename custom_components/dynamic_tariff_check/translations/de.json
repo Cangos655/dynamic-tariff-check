@@ -1,0 +1,104 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Dynamic Tariff Check",
+        "description": "Rechnet deinen echten Netzbezug aus dem Energie-Dashboard mit deinem festen Tarif und mit einem dynamischen Tarif nach. Nur dein Arbeitspreis fehlt noch.",
+        "data": {
+          "price": "Dein Arbeitspreis",
+          "country": "Land",
+          "markup": "Aufschlag dynamischer Tarif",
+          "extra_fee": "Mehr-Grundgebühr dynamischer Tarif pro Monat"
+        },
+        "data_description": {
+          "price": "Steht auf deiner Stromrechnung, in ct/kWh inklusive MwSt.",
+          "country": "Bestimmt die Börsenpreis-Zone und die MwSt.",
+          "markup": "Was ein dynamischer Tarif zusätzlich zum Börsenpreis kostet: Netzentgelte, Abgaben, Anbieter-Aufschlag, inklusive MwSt. Vorgabe ist ein Richtwert.",
+          "extra_fee": "Wie viel die Grundgebühr des dynamischen Tarifs über deiner jetzigen liegt."
+        }
+      },
+      "grid": {
+        "title": "Netzbezug",
+        "description": "Im Energie-Dashboard ist kein Netzbezug eingetragen. Wähle den Zähler, der den Strom aus dem Netz zählt.",
+        "data": {
+          "grid_entity": "Stromzähler Netzbezug"
+        }
+      }
+    },
+    "error": {
+      "price_required": "Bitte gib deinen Arbeitspreis ein."
+    },
+    "abort": {
+      "already_configured": "Dynamic Tariff Check ist schon eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Dynamic Tariff Check",
+        "data": {
+          "price": "Dein Arbeitspreis",
+          "country": "Land",
+          "markup": "Aufschlag dynamischer Tarif",
+          "extra_fee": "Mehr-Grundgebühr dynamischer Tarif pro Monat",
+          "grid_entity": "Stromzähler Netzbezug"
+        },
+        "data_description": {
+          "price": "Steht auf deiner Stromrechnung, in ct/kWh inklusive MwSt.",
+          "country": "Bestimmt die Börsenpreis-Zone und die MwSt.",
+          "markup": "Was ein dynamischer Tarif zusätzlich zum Börsenpreis kostet: Netzentgelte, Abgaben, Anbieter-Aufschlag, inklusive MwSt. Vorgabe ist ein Richtwert.",
+          "extra_fee": "Wie viel die Grundgebühr des dynamischen Tarifs über deiner jetzigen liegt.",
+          "grid_entity": "Ein Zähler in kWh, der den Strom aus dem Netz zählt. Leer lassen, um den Netzbezug aus dem Energie-Dashboard zu nehmen."
+        }
+      }
+    },
+    "error": {
+      "price_required": "Bitte gib deinen Arbeitspreis ein."
+    }
+  },
+  "selector": {
+    "country": {
+      "options": {
+        "DE": "Deutschland",
+        "AT": "Österreich"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "savings_total": {
+        "name": "Ersparnis dynamisch gesamt"
+      },
+      "cost_fixed_total": {
+        "name": "Kosten fest gesamt"
+      },
+      "cost_dynamic_total": {
+        "name": "Kosten dynamisch gesamt"
+      },
+      "savings_month": {
+        "name": "Ersparnis dynamisch dieser Monat"
+      },
+      "cost_fixed_month": {
+        "name": "Kosten fest dieser Monat"
+      },
+      "cost_dynamic_month": {
+        "name": "Kosten dynamisch dieser Monat"
+      },
+      "savings_last_month": {
+        "name": "Ersparnis dynamisch letzter Monat"
+      },
+      "cost_fixed_last_month": {
+        "name": "Kosten fest letzter Monat"
+      },
+      "cost_dynamic_last_month": {
+        "name": "Kosten dynamisch letzter Monat"
+      },
+      "avg_dynamic_price": {
+        "name": "Durchschnittspreis dynamisch"
+      },
+      "evaluated_days": {
+        "name": "Ausgewertete Tage"
+      }
+    }
+  }
+}

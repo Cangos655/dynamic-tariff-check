@@ -1,0 +1,217 @@
+"""Recalculation from the recorder's statistics and the day-ahead prices."""
+
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+import logging
+
+import aiohttp
+
+from homeassistant.components.recorder import get_instance
+from homeassistant.components.recorder.statistics import statistics_during_period
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.storage import Store
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
+
+from .calc import Comparison, compare, grid_stat_ids, hourly_spot
+from .const import (
+    CONF_COUNTRY,
+    CONF_EXTRA_FEE,
+    CONF_GRID_ENTITY,
+    CONF_MARKUP,
+    CONF_PRICE,
+    COUNTRIES,
+    DEFAULT_COUNTRY,
+    DEFAULT_EXTRA_FEE,
+    DOMAIN,
+    HISTORY_DAYS,
+    PRICE_API,
+    STORAGE_VERSION,
+    UPDATE_INTERVAL_HOURS,
+)
+
+_LOGGER = logging.getLogger(__name__)
+
+CHUNK_DAYS = 366  # one request covers a whole year
+HOUR = 3600
+
+
+@dataclass
+class TariffData:
+    """Result of one calculation run."""
+
+    comparison: Comparison
+    current_month: str
+    last_month: str
+    fixed_price: float  # currency/kWh
+    markup: float  # currency/kWh
+    vat: float
+    extra_fee: float  # currency/month
+    country: str
+    grid_ids: list[str]
+    price_complete: bool  # False: some hours had no spot price
+    calculated_at: str
+
+
+async def async_grid_ids(hass: HomeAssistant, settings: dict) -> list[str]:
+    """Grid import statistics: the chosen meter, else the energy dashboard's."""
+    if settings.get(CONF_GRID_ENTITY):
+        return [settings[CONF_GRID_ENTITY]]
+    try:
+        from homeassistant.components.energy.data import async_get_manager
+
+        manager = await async_get_manager(hass)
+        prefs = manager.data or {}
+    except Exception:  # noqa: BLE001 - energy not set up: nothing to read
+        _LOGGER.debug("Energy dashboard prefs not available", exc_info=True)
+        return []
+    return grid_stat_ids(prefs.get("energy_sources", []))
+
+
+class TariffCoordinator(DataUpdateCoordinator[TariffData]):
+    """Compares both tariffs every few hours."""
+
+    config_entry: ConfigEntry
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+        super().__init__(
+            hass,
+            _LOGGER,
+            config_entry=entry,
+            name=DOMAIN,
+            update_interval=timedelta(hours=UPDATE_INTERVAL_HOURS),
+        )
+        self._store: Store = Store(hass, STORAGE_VERSION, f"{DOMAIN}.prices")
+        self._cache: dict | None = None  # {bzn: {"from", "until", "prices": {hour: €/kWh}}}
+
+    @property
+    def settings(self) -> dict:
+        return {**self.config_entry.data, **self.config_entry.options}
+
+    # --- spot prices -------------------------------------------------------
+
+    async def _fetch_chunk(self, bzn: str, start: int, end: int) -> dict[int, float]:
+        session = async_get_clientsession(self.hass)
+        params = {
+            "bzn": bzn,
+            "start": datetime.fromtimestamp(start, dt_util.UTC).strftime("%Y-%m-%dT%H:%MZ"),
+            "end": datetime.fromtimestamp(end, dt_util.UTC).strftime("%Y-%m-%dT%H:%MZ"),
+        }
+        async with asyncio.timeout(60):
+            resp = await session.get(PRICE_API, params=params)
+            resp.raise_for_status()
+            data = await resp.json()
+        unit = str(data.get("unit", "")).replace(" ", "").upper()
+        if unit and unit != "EUR/MWH":
+            raise ValueError(f"Unexpected price unit {data.get('unit')}")
+        spot = hourly_spot(data.get("unix_seconds") or [], data.get("price") or [])
+        # the API includes the end; keep the hours of this chunk only
+        return {h: p for h, p in spot.items() if start <= h < end}
+
+    async def _async_spot(self, bzn: str, start: int, end: int) -> tuple[dict[int, float], bool]:
+        """Hourly spot prices for [start, end), from the cache plus new data.
+
+        Returns the prices and whether every fetch worked.
+        """
+        if self._cache is None:
+            self._cache = await self._store.async_load() or {}
+        entry = self._cache.get(bzn) or {}
+        prices = {int(h): p for h, p in (entry.get("prices") or {}).items()}
+        have_from, have_until = entry.get("from"), entry.get("until")
+
+        ok = True
+        try:
+            if have_from is None or have_until is None or have_until < start:
+                have_from = have_until = start
+            # older hours first (backwards from what we have), then newer ones;
+            # the cached range grows with every chunk, so a failure keeps it
+            while have_from > start:
+                chunk_start = max(have_from - CHUNK_DAYS * 86400, start)
+                prices.update(await self._fetch_chunk(bzn, chunk_start, have_from))
+                have_from = chunk_start
+            while have_until < end:
+                chunk_end = min(have_until + CHUNK_DAYS * 86400, end)
+                prices.update(await self._fetch_chunk(bzn, have_until, chunk_end))
+                have_until = chunk_end
+        except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+            _LOGGER.warning("Could not load day-ahead prices for %s: %s", bzn, err)
+            ok = False
+
+        have_from = max(have_from, start)  # drop what fell out of the window
+        prices = {h: p for h, p in prices.items() if h >= have_from}
+        self._cache[bzn] = {
+            "from": have_from,
+            "until": have_until,
+            "prices": {str(h): p for h, p in prices.items()},
+        }
+        await self._store.async_save(self._cache)
+        return prices, ok
+
+    # --- grid import -------------------------------------------------------
+
+    async def _async_hourly_import(self, ids: list[str], start, end) -> dict[int, float]:
+        rows = await get_instance(self.hass).async_add_executor_job(
+            statistics_during_period,
+            self.hass, start, end, set(ids), "hour", {"energy": "kWh"}, {"change"},
+        )
+        hourly: dict[int, float] = {}
+        for stat_rows in rows.values():
+            for row in stat_rows:
+                change = row.get("change")
+                if change is None:
+                    continue
+                start_ts = row["start"]
+                hour = int(start_ts.timestamp() if hasattr(start_ts, "timestamp") else start_ts)
+                hourly[hour] = hourly.get(hour, 0.0) + change
+        return hourly
+
+    # --- update ------------------------------------------------------------
+
+    async def _async_update_data(self) -> TariffData:
+        settings = self.settings
+        country = settings.get(CONF_COUNTRY, DEFAULT_COUNTRY)
+        info = COUNTRIES.get(country, COUNTRIES[DEFAULT_COUNTRY])
+        fixed_price = float(settings[CONF_PRICE]) / 100
+        markup = float(settings.get(CONF_MARKUP, info["markup"])) / 100
+        extra_fee = float(settings.get(CONF_EXTRA_FEE, DEFAULT_EXTRA_FEE))
+
+        ids = await async_grid_ids(self.hass, settings)
+        if not ids:
+            raise UpdateFailed("No grid import meter: add one in the energy dashboard")
+
+        end = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
+        start = end - timedelta(days=HISTORY_DAYS)
+        hourly = await self._async_hourly_import(ids, start, end)
+        if hourly:
+            start_ts = min(hourly)
+        else:
+            start_ts = int(end.timestamp())
+        spot, ok = await self._async_spot(info["bzn"], start_ts, int(end.timestamp()))
+        if hourly and not spot:
+            raise UpdateFailed("Day-ahead prices could not be loaded")
+
+        tz = dt_util.get_default_time_zone()
+        result = compare(
+            hourly, spot, fixed_price, markup, info["vat"], extra_fee, tz, int(end.timestamp())
+        )
+        now_local = dt_util.now()
+        first_of_month = now_local.replace(day=1)
+        last_month = (first_of_month - timedelta(days=1)).strftime("%Y-%m")
+        return TariffData(
+            comparison=result,
+            current_month=now_local.strftime("%Y-%m"),
+            last_month=last_month,
+            fixed_price=fixed_price,
+            markup=markup,
+            vat=info["vat"],
+            extra_fee=extra_fee,
+            country=country,
+            grid_ids=ids,
+            price_complete=ok and result.missing_kwh == 0,
+            calculated_at=dt_util.utcnow().isoformat(),
+        )

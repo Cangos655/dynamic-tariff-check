@@ -1,0 +1,58 @@
+# Dynamic Tariff Check
+
+Would a dynamic electricity tariff have paid off for you? Dynamic Tariff Check takes your real grid import from the Home Assistant energy dashboard, prices every hour with your fixed tariff and with a dynamic tariff, and tells you the difference, in total and month by month.
+
+Works in Germany and Austria (day-ahead zones DE-LU and AT). English and German.
+
+## Installation
+
+1. In HACS, add this repository as a custom repository (type: Integration).
+2. Install **Dynamic Tariff Check** and restart Home Assistant.
+3. Go to **Settings → Devices & services → Add integration → Dynamic Tariff Check**.
+
+## Setup
+
+One field is required: **your energy price** in ct/kWh including VAT, as it is on your electricity bill.
+
+Already filled in, change them if you like:
+
+| Field | Default | Meaning |
+|---|---|---|
+| Country | from your Home Assistant settings | Sets the day-ahead price zone and the VAT |
+| Dynamic tariff markup | DE 21 ct/kWh, AT 16 ct/kWh | What a dynamic tariff costs on top of the spot price: grid fees, levies, supplier margin, incl. VAT. A typical value, check offers in your area |
+| Extra base fee | 6 €/month | How much higher the dynamic tariff's base fee is than yours |
+
+The grid import comes from the energy dashboard (**Settings → Dashboards → Energy → Electricity grid**). If no grid import is set there, the setup asks for a kWh meter. All settings can be changed later under **Configure**.
+
+## Card
+
+The card is installed with the integration. Add it to a dashboard: **Edit dashboard → Add card → Dynamic Tariff Check**. It finds the integration on its own.
+
+It shows a clear verdict, the difference in euros, both totals, a bar per month (fixed vs. dynamic) and the assumptions used.
+
+## Sensors
+
+| Sensor | |
+|---|---|
+| Dynamic savings total | Positive: the dynamic tariff would have been cheaper. Carries the month list as attributes |
+| Fixed cost / dynamic cost total | Over the whole evaluated period |
+| … this month / … last month | The same per calendar month |
+| Average dynamic price | ct/kWh you would have paid on average, weighted by your consumption |
+| Evaluated days | Length of the period |
+
+## Calculation
+
+- Period: as far back as the hourly long-term statistics of the grid import go, at most 12 months. Updated every 6 hours.
+- Fixed: grid import of the hour × your energy price.
+- Dynamic: grid import of the hour × (spot price of the hour × (1 + VAT) + markup). Since October 2025 the spot market trades quarter hours: the hour uses the mean of its four quarter-hour prices.
+- The extra base fee is added per month, pro rata for months only partly covered.
+- Only grid import counts. Solar self-consumption, battery and feed-in are not part of the comparison.
+- Behaviour stays as it was: the check does not simulate shifting consumption into cheap hours.
+
+Spot prices: [Energy-Charts](https://www.energy-charts.info/) (Fraunhofer ISE), data from Bundesnetzagentur | SMARD.de, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They are loaded once at startup for the whole period and then only for new hours, and kept locally.
+
+This is an estimate based on typical values, not an offer and not advice.
+
+## Support
+
+Dynamic Tariff Check is free and stays free. If it is useful to you and you would like to support the project, I'd appreciate a coffee: [paypal.me/itrend24](https://www.paypal.me/itrend24)

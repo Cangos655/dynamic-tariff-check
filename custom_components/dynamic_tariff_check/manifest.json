@@ -1,0 +1,22 @@
+{
+  "domain": "dynamic_tariff_check",
+  "name": "Dynamic Tariff Check",
+  "after_dependencies": [
+    "energy"
+  ],
+  "codeowners": [
+    "@Cangos655"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "recorder",
+    "http",
+    "frontend",
+    "lovelace"
+  ],
+  "documentation": "https://github.com/Cangos655/dynamic-tariff-check",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/Cangos655/dynamic-tariff-check/issues",
+  "version": "0.1.0"
+}

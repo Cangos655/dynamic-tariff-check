@@ -1,0 +1,8 @@
+{
+  "name": "Dynamic Tariff Check",
+  "render_readme": true,
+  "content_in_root": false,
+  "homeassistant": "2025.3.0",
+  "zip_release": true,
+  "filename": "dynamic_tariff_check.zip"
+}

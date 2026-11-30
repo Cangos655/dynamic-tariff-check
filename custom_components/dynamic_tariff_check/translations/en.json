@@ -1,0 +1,104 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Dynamic Tariff Check",
+        "description": "Prices your real grid import from the energy dashboard with your fixed tariff and with a dynamic tariff. Only your energy price is missing.",
+        "data": {
+          "price": "Your energy price",
+          "country": "Country",
+          "markup": "Dynamic tariff markup",
+          "extra_fee": "Extra base fee of the dynamic tariff per month"
+        },
+        "data_description": {
+          "price": "From your electricity bill, in ct/kWh including VAT.",
+          "country": "Sets the day-ahead price zone and the VAT.",
+          "markup": "What a dynamic tariff costs on top of the spot price: grid fees, levies, supplier margin, including VAT. The default is a typical value.",
+          "extra_fee": "How much higher the dynamic tariff's base fee is than your current one."
+        }
+      },
+      "grid": {
+        "title": "Grid import",
+        "description": "The energy dashboard has no grid import. Pick the meter that counts the energy drawn from the grid.",
+        "data": {
+          "grid_entity": "Grid import meter"
+        }
+      }
+    },
+    "error": {
+      "price_required": "Please enter your energy price."
+    },
+    "abort": {
+      "already_configured": "Dynamic Tariff Check is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Dynamic Tariff Check",
+        "data": {
+          "price": "Your energy price",
+          "country": "Country",
+          "markup": "Dynamic tariff markup",
+          "extra_fee": "Extra base fee of the dynamic tariff per month",
+          "grid_entity": "Grid import meter"
+        },
+        "data_description": {
+          "price": "From your electricity bill, in ct/kWh including VAT.",
+          "country": "Sets the day-ahead price zone and the VAT.",
+          "markup": "What a dynamic tariff costs on top of the spot price: grid fees, levies, supplier margin, including VAT. The default is a typical value.",
+          "extra_fee": "How much higher the dynamic tariff's base fee is than your current one.",
+          "grid_entity": "A kWh meter counting the energy drawn from the grid. Leave empty to use the grid import of the energy dashboard."
+        }
+      }
+    },
+    "error": {
+      "price_required": "Please enter your energy price."
+    }
+  },
+  "selector": {
+    "country": {
+      "options": {
+        "DE": "Germany",
+        "AT": "Austria"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "savings_total": {
+        "name": "Dynamic savings total"
+      },
+      "cost_fixed_total": {
+        "name": "Fixed cost total"
+      },
+      "cost_dynamic_total": {
+        "name": "Dynamic cost total"
+      },
+      "savings_month": {
+        "name": "Dynamic savings this month"
+      },
+      "cost_fixed_month": {
+        "name": "Fixed cost this month"
+      },
+      "cost_dynamic_month": {
+        "name": "Dynamic cost this month"
+      },
+      "savings_last_month": {
+        "name": "Dynamic savings last month"
+      },
+      "cost_fixed_last_month": {
+        "name": "Fixed cost last month"
+      },
+      "cost_dynamic_last_month": {
+        "name": "Dynamic cost last month"
+      },
+      "avg_dynamic_price": {
+        "name": "Average dynamic price"
+      },
+      "evaluated_days": {
+        "name": "Evaluated days"
+      }
+    }
+  }
+}
