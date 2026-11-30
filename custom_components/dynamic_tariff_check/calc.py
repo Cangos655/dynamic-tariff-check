@@ -150,6 +150,15 @@ def _covered_days(key: str, start: int, end: int, tz: tzinfo) -> tuple[float, in
     return max(hi - lo, 0) / 86400, length
 
 
+def period_start(now_local: datetime, months: int) -> datetime:
+    """Start of the calendar month `months - 1` months before now (local)."""
+    year, month = now_local.year, now_local.month - (months - 1)
+    while month <= 0:
+        month += 12
+        year -= 1
+    return now_local.replace(year=year, month=month, day=1, hour=0, minute=0, second=0, microsecond=0)
+
+
 def compare(
     hourly_kwh: dict[int, float],
     spot: dict[int, float],

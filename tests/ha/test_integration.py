@@ -163,6 +163,8 @@ async def test_sensors_from_statistics(recorder_mock, enable_custom_integrations
     assert attrs["verdict"] == "fixed"
     assert attrs["price_complete"] is True
     assert sum(m["kwh"] for m in attrs["months"]) == pytest.approx(24.0)
+    # period start: the first hour with data (inside the 12 calendar months)
+    assert attrs["since"] == int(hours[0].timestamp())
     # day curve: end prices (0.10 x 1.19 + 0.21 = 32.9 ct) for hours from today
     assert attrs["upcoming"]
     assert attrs["upcoming"][0]["price"] == pytest.approx(32.9)

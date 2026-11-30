@@ -49,7 +49,7 @@ COUNTRIES = {
 DEFAULT_COUNTRY = "DE"
 DEFAULT_EXTRA_FEE = 6.0
 
-HISTORY_DAYS = 365  # at most 12 months back
+HISTORY_MONTHS = 12  # the current calendar month and the 11 before
 UPDATE_INTERVAL_HOURS = 6
 
 # Verdict: below this share of the fixed cost the difference counts as "about equal"

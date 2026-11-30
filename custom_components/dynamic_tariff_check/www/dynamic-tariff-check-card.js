@@ -28,6 +28,7 @@ const TEXT = {
       equal: "between fixed and dynamic",
     },
     period: (d) => `in the last ${d} ${d === 1 ? "day" : "days"}`,
+    since: (date) => `since ${date}`,
     per_year: (v) => `about ${v} per year`,
     fixed: "Fixed",
     dynamic: "Dynamic",
@@ -85,6 +86,7 @@ const TEXT = {
       equal: "zwischen fest und dynamisch",
     },
     period: (d) => `in den letzten ${d} ${d === 1 ? "Tag" : "Tagen"}`,
+    since: (date) => `seit ${date}`,
     per_year: (v) => `etwa ${v} pro Jahr`,
     fixed: "Fest",
     dynamic: "Dynamisch",
@@ -333,7 +335,7 @@ class DynamicTariffCheckCard extends HTMLElement {
         <div>
           <div class="vtext">${this._esc(t.verdict[verdict] || "")}</div>
           <div class="big">${this._esc(headline)}</div>
-          <div class="sub">${this._esc(t.sub[verdict])} · ${this._esc(t.period(days))}${this._esc(perYear)}</div>
+          <div class="sub">${this._esc(t.sub[verdict])} · ${this._esc(this._since(a) || t.period(days))}${this._esc(perYear)}</div>
         </div>
       </div>
       <div class="stats">
@@ -370,6 +372,19 @@ class DynamicTariffCheckCard extends HTMLElement {
           <a href="${SETUP_LINK}" data-nav="${SETUP_LINK}">${this._esc(t.change)}</a>
         </div>
       </div>`;
+  }
+
+  _since(a) {
+    // start of the evaluated period, the same months the bars show
+    if (!Number.isFinite(Number(a.since)) || !a.since) return "";
+    try {
+      const date = new Intl.DateTimeFormat(this._lang.startsWith("de") ? "de-DE" : "en-GB", {
+        timeZone: this._hass?.config?.time_zone, day: "numeric", month: "long", year: "numeric",
+      }).format(new Date(Number(a.since) * 1000));
+      return this._t.since(date);
+    } catch (e) {
+      return "";
+    }
   }
 
   _local(ts) {

@@ -134,5 +134,17 @@ class CompareTest(unittest.TestCase):
         self.assertAlmostEqual(r.kwh, 1.0)
 
 
+class PeriodStartTest(unittest.TestCase):
+    def test_twelve_calendar_months(self):
+        from zoneinfo import ZoneInfo
+        from datetime import datetime as _dt
+        from custom_components.dynamic_tariff_check.calc import period_start
+
+        tz = ZoneInfo("Europe/Berlin")
+        self.assertEqual(period_start(_dt(2026, 11, 30, 23, 5, tzinfo=tz), 12), _dt(2025, 12, 1, tzinfo=tz))
+        self.assertEqual(period_start(_dt(2026, 1, 15, 8, 0, tzinfo=tz), 12), _dt(2025, 2, 1, tzinfo=tz))
+        self.assertEqual(period_start(_dt(2026, 12, 1, 0, 30, tzinfo=tz), 12), _dt(2026, 1, 1, tzinfo=tz))
+
+
 if __name__ == "__main__":
     unittest.main()

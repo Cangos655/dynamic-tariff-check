@@ -46,7 +46,7 @@ It shows a clear verdict, the difference in euros, both totals, today's dynamic 
 
 ## Calculation
 
-- Period: as far back as the hourly long-term statistics of the grid import go, at most 12 months. Updated every 6 hours.
+- Period: the current calendar month and the 11 before it (12 months, like the bars of the card), or from the first hourly long-term statistics of the grid import if they start later. Updated every 6 hours.
 - Fixed: grid import of the hour × your energy price.
 - Dynamic: grid import of the hour × (spot price of the hour × (1 + VAT) + markup). Since October 2025 the spot market trades quarter hours: the hour uses the mean of its four quarter-hour prices.
 - The extra base fee is added per month, pro rata for months only partly covered.

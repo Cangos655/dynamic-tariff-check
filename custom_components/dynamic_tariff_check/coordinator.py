@@ -18,7 +18,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .calc import Comparison, compare, grid_stat_ids, hourly_spot
+from .calc import Comparison, compare, grid_stat_ids, hourly_spot, period_start
 from .const import (
     CONF_COUNTRY,
     CONF_EXTRA_FEE,
@@ -29,7 +29,7 @@ from .const import (
     DEFAULT_COUNTRY,
     DEFAULT_EXTRA_FEE,
     DOMAIN,
-    HISTORY_DAYS,
+    HISTORY_MONTHS,
     PRICE_API,
     STORAGE_VERSION,
     UPDATE_INTERVAL_HOURS,
@@ -226,7 +226,8 @@ class TariffCoordinator(DataUpdateCoordinator[TariffData]):
             raise UpdateFailed("No grid import meter: add one in the energy dashboard")
 
         end = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
-        start = end - timedelta(days=HISTORY_DAYS)
+        # whole calendar months, the same 12 the card shows as bars
+        start = dt_util.as_utc(period_start(dt_util.now(), HISTORY_MONTHS))
         hourly = await self._async_hourly_import(ids, start, end)
         if hourly:
             start_ts = min(hourly)

@@ -132,6 +132,7 @@ class TariffSensor(CoordinatorEntity[TariffCoordinator], SensorEntity):
             "extra_fee": data.extra_fee,
             "kwh": _round(c.kwh, 1),
             "days": _round(c.days, 1),
+            "since": c.start,
             "avg_dynamic_price": _round(None if c.avg_dynamic_price is None else c.avg_dynamic_price * 100),
             "missing_kwh": _round(c.missing_kwh, 1),
             "price_complete": data.price_complete,
