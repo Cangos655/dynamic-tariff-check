@@ -40,6 +40,11 @@ const TEXT = {
     now: (v) => `now ${v}`,
     at_hour: (h, v) => `${h}:00 ${v}`,
     back_now: "Show current hour",
+    day_today: "Today",
+    day_tomorrow: "Tomorrow",
+    day_avg: (v) => `average ${v}`,
+    tomorrow: "Tomorrow, dynamic price per hour",
+    back_avg: "Show average",
     cheaper_hours: (n, total) => `${n} of ${total} hours cheaper than your price`,
     cheapest: (h, v) => `cheapest ${h}:00 at ${v}`,
     dearest: (h, v) => `most expensive ${h}:00 at ${v}`,
@@ -81,6 +86,11 @@ const TEXT = {
     now: (v) => `jetzt ${v}`,
     at_hour: (h, v) => `${h} Uhr ${v}`,
     back_now: "Aktuelle Stunde zeigen",
+    day_today: "Heute",
+    day_tomorrow: "Morgen",
+    day_avg: (v) => `Ø ${v}`,
+    tomorrow: "Morgen, dynamischer Preis je Stunde",
+    back_avg: "Durchschnitt zeigen",
     cheaper_hours: (n, total) => `${n} von ${total} Stunden günstiger als dein Preis`,
     cheapest: (h, v) => `günstigste ${h} Uhr mit ${v}`,
     dearest: (h, v) => `teuerste ${h} Uhr mit ${v}`,
@@ -117,6 +127,7 @@ class DynamicTariffCheckCard extends HTMLElement {
     this._config = { ...config };
     this._month = null;
     this._hour = null; // tapped hour of the day curve, null = current hour
+    this._tomorrow = false; // day curve shows tomorrow
     this._sig = null;
     this._render(true);
   }
@@ -210,7 +221,7 @@ class DynamicTariffCheckCard extends HTMLElement {
     const entityId = this._findEntity();
     const stateObj = entityId ? this._hass.states[entityId] : null;
     const sig = JSON.stringify([
-      stateObj?.state, stateObj?.attributes?.calculated_at, this._month, this._lang,
+      stateObj?.state, stateObj?.attributes?.calculated_at, stateObj?.attributes?.upcoming?.length, this._month, this._lang,
       !!this._hass.themes?.darkMode, this._local(Date.now() / 1000).key,
     ]);
     if (!force && sig === this._sig) return;
@@ -353,10 +364,18 @@ class DynamicTariffCheckCard extends HTMLElement {
   _day(a) {
     const t = this._t;
     const now = this._local(Date.now() / 1000);
-    const hours = (Array.isArray(a.upcoming) ? a.upcoming : [])
+    const all = (Array.isArray(a.upcoming) ? a.upcoming : [])
       .map((p) => ({ ...this._local(p.start), price: Number(p.price) }))
-      .filter((p) => p.date === now.date && Number.isFinite(p.price));
+      .filter((p) => Number.isFinite(p.price));
+    const todayHours = all.filter((p) => p.date === now.date);
+    const next = all.find((p) => p.date > now.date)?.date;
+    const nextHours = next ? all.filter((p) => p.date === next) : [];
+    const hasNext = nextHours.length >= 2;
+    if (!hasNext) this._tomorrow = false;
+    const showNext = this._tomorrow && hasNext;
+    const hours = showNext ? nextHours : todayHours;
     if (hours.length < 2) return "";
+    const isToday = !showNext;
     const fixed = Number(a.fixed_price) || 0;
     // Scale from a little below the lowest value, so the day's swing shows;
     // the dashed line and the numbers below give the absolute level.
@@ -369,8 +388,8 @@ class DynamicTariffCheckCard extends HTMLElement {
     const cheap = hours.filter((h) => h.price < fixed);
     const min = hours.reduce((m, h) => (h.price < m.price ? h : m));
     const max = hours.reduce((m, h) => (h.price > m.price ? h : m));
-    const cur = hours.find((h) => h.hour === now.hour);
-    if (this._hour && this._hour.date !== now.date) this._hour = null;
+    const cur = isToday ? hours.find((h) => h.hour === now.hour) : null;
+    if (this._hour && this._hour.date !== hours[0].date) this._hour = null;
     const picked = this._hour ? hours.find((h) => h.hour === this._hour.hour) : null;
     const two = (n) => String(n).padStart(2, "0");
     const bars = hours.map((h) => {
@@ -383,9 +402,16 @@ class DynamicTariffCheckCard extends HTMLElement {
           style="height:${Math.max(1, pct(h.price))}%"></span></button>`;
     }).join("");
     const head = picked
-      ? `<button type="button" class="nowval pick" data-hour-reset title="${this._esc(t.back_now)}"
-          aria-label="${this._esc(t.back_now)}">${this._esc(t.at_hour(two(picked.hour), this._ct(picked.price)))}</button>`
-      : cur ? `<span class="nowval">${this._esc(t.now(this._ct(cur.price)))}</span>` : "";
+      ? `<button type="button" class="nowval pick" data-hour-reset title="${this._esc(isToday ? t.back_now : t.back_avg)}"
+          aria-label="${this._esc(isToday ? t.back_now : t.back_avg)}">${this._esc(t.at_hour(two(picked.hour), this._ct(picked.price)))}</button>`
+      : cur ? `<span class="nowval">${this._esc(t.now(this._ct(cur.price)))}</span>`
+      : `<span class="nowval">${this._esc(t.day_avg(this._ct(hours.reduce((x, h) => x + h.price, 0) / hours.length)))}</span>`;
+    const title = isToday ? t.today : t.tomorrow;
+    const label = hasNext
+      ? `<span class="seg" role="group" aria-label="${this._esc(title)}">
+          <button type="button" data-day="0" aria-pressed="${isToday}">${this._esc(t.day_today)}</button>
+          <button type="button" data-day="1" aria-pressed="${!isToday}">${this._esc(t.day_tomorrow)}</button></span>`
+      : `<span class="k">${this._esc(title)}</span>`;
     const summary = [
       t.cheaper_hours(cheap.length, hours.length),
       t.cheapest(two(min.hour), this._ct(min.price)),
@@ -393,9 +419,9 @@ class DynamicTariffCheckCard extends HTMLElement {
     ].join(" · ");
     return `
       <div class="day">
-        <div class="mhead"><span class="k">${this._esc(t.today)}</span>
+        <div class="mhead">${label}
           <span aria-live="polite">${head}</span></div>
-        <div class="dchart" role="group" aria-label="${this._esc(t.today + ": " + summary)}">
+        <div class="dchart" role="group" aria-label="${this._esc(title + ": " + summary)}">
           <div class="hbars">${bars}</div>
           <div class="fixline" style="bottom:${pct(fixed)}%">
             <span>${this._esc(t.your_price(this._ct(fixed)))}</span></div>
@@ -421,11 +447,19 @@ class DynamicTariffCheckCard extends HTMLElement {
       el.addEventListener("click", (ev) => {
         const h = Number(el.dataset.hour);
         const same = this._hour && this._hour.hour === h;
-        const isNow = this._local(Date.now() / 1000).hour === h;
+        const isNow = !this._tomorrow && this._local(Date.now() / 1000).hour === h;
         this._hour = same || isNow ? null : { hour: h, date: el.dataset.date };
         this._render(true);
         // keep the keyboard focus after the re-render; a tap shows no ring
         if (ev.detail === 0) root.querySelector(`[data-hour="${h}"]`)?.focus();
+      })
+    );
+    root.querySelectorAll("[data-day]").forEach((el) =>
+      el.addEventListener("click", (ev) => {
+        this._tomorrow = el.dataset.day === "1";
+        this._hour = null;
+        this._render(true);
+        if (ev.detail === 0) root.querySelector(`[data-day="${el.dataset.day}"]`)?.focus();
       })
     );
     root.querySelector("[data-hour-reset]")?.addEventListener("click", () => {
@@ -489,6 +523,13 @@ const STYLE = `
   .day .mhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .nowval { font-size: 0.8125rem; font-weight: 600; color: var(--primary-text-color); white-space: nowrap;
     font-variant-numeric: tabular-nums; }
+  .seg { display: inline-flex; border: 1px solid var(--divider-color); border-radius: 24px; padding: 2px; gap: 2px; }
+  .seg button { min-height: 44px; min-width: 64px; padding: 0 14px; border: 0; border-radius: 20px; cursor: pointer;
+    background: transparent; color: var(--secondary-text-color); font: inherit; font-size: 0.875rem; }
+  .seg button[aria-pressed="true"] { background: var(--secondary-background-color); color: var(--primary-text-color);
+    font-weight: 600; box-shadow: inset 0 0 0 2px var(--primary-color); }
+  .seg button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+  .day .mhead { align-items: center; }
   .dchart { position: relative; height: 110px; margin-top: 4px; }
   .hbars { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 2px; }
   .hc { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; padding: 0; margin: 0;

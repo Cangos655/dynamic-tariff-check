@@ -13,6 +13,7 @@ from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.event import async_track_time_change
 from homeassistant.loader import async_get_integration
 
 from .const import CARD_FILENAME, CARD_URL_PATH, DOMAIN
@@ -95,6 +96,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.runtime_data = coordinator
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # tomorrow's day-ahead prices: check every hour, fetch only when missing
+    entry.async_on_unload(
+        async_track_time_change(hass, coordinator.async_refresh_upcoming, minute=5, second=0)
+    )
     # Price, markup or meter changed: reload so the numbers match the entry.
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     return True

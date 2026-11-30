@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 import logging
 
@@ -168,6 +168,30 @@ class TariffCoordinator(DataUpdateCoordinator[TariffData]):
             _LOGGER.debug("No day-ahead prices for today: %s", err)
             return []
         return [(h, spot[h] * (1 + vat) + markup) for h in sorted(spot)]
+
+    async def async_refresh_upcoming(self, _now=None) -> None:
+        """Hourly: fetch the day curve again when a day is missing.
+
+        Tomorrow's prices come out around 13:00; without this they would show
+        only with the next full update, up to 6 hours later. The data is
+        replaced in place, so the 6-hour schedule of the full update stays.
+        """
+        data = self.data
+        if data is None:
+            return
+        today = dt_util.start_of_local_day()
+        tomorrow = dt_util.start_of_local_day(today + timedelta(hours=36))
+        hours = [h for h, _ in data.upcoming]
+        have_today = any(today.timestamp() <= h < tomorrow.timestamp() for h in hours)
+        have_tomorrow = any(h >= tomorrow.timestamp() for h in hours)
+        if have_today and (have_tomorrow or dt_util.now().hour < 13):
+            return
+        info = COUNTRIES.get(data.country, COUNTRIES[DEFAULT_COUNTRY])
+        upcoming = await self._async_upcoming(info["bzn"], data.vat, data.markup)
+        if not upcoming or upcoming == data.upcoming:
+            return
+        self.data = replace(data, upcoming=upcoming)
+        self.async_update_listeners()
 
     # --- grid import -------------------------------------------------------
 

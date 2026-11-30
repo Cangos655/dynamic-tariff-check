@@ -171,3 +171,35 @@ async def test_sensors_from_statistics(recorder_mock, enable_custom_integrations
     calls = aioclient_mock.call_count
     await entry.runtime_data.async_refresh()
     assert aioclient_mock.call_count == calls + 1
+
+
+async def test_day_curve_refreshes_without_full_update(recorder_mock, enable_custom_integrations, hass: HomeAssistant, no_frontend, aioclient_mock) -> None:
+    """A missing day is fetched by the hourly check; the 6-hour data stays."""
+    start = int(dt_util.start_of_local_day().timestamp())
+    secs = list(range(start, start + 2 * 86400, 900))
+    aioclient_mock.get(PRICE_API, json={"unix_seconds": secs, "price": [100.0] * len(secs), "unit": "EUR / MWh"})
+    entry = MockConfigEntry(
+        domain=DOMAIN, unique_id=DOMAIN,
+        data={CONF_PRICE: 30.0, CONF_COUNTRY: "DE", CONF_MARKUP: 21.0, CONF_EXTRA_FEE: 0.0, CONF_GRID_ENTITY: "sensor.grid"},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    coordinator = entry.runtime_data
+    calculated = coordinator.data.calculated_at
+
+    # complete: no request
+    calls = aioclient_mock.call_count
+    await coordinator.async_refresh_upcoming()
+    assert aioclient_mock.call_count == calls
+
+    # today missing (e.g. old data): fetched again, sensor attributes follow
+    from dataclasses import replace
+    coordinator.data = replace(coordinator.data, upcoming=[])
+    await coordinator.async_refresh_upcoming()
+    await hass.async_block_till_done()
+    assert aioclient_mock.call_count == calls + 1
+    assert len(coordinator.data.upcoming) == 48
+    assert coordinator.data.calculated_at == calculated
+    total = next(s for s in hass.states.async_all("sensor") if s.attributes.get("dynamic_tariff_check"))
+    assert len(total.attributes["upcoming"]) == 48
