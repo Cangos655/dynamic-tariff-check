@@ -69,6 +69,13 @@ async def test_flow_one_field(recorder_mock, enable_custom_integrations, hass: H
     assert again["type"] is FlowResultType.ABORT
 
 
+async def test_flow_default_markup_germany(recorder_mock, enable_custom_integrations, hass: HomeAssistant, no_frontend) -> None:
+    hass.config.country = "DE"
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    schema = {str(k): k for k in result["data_schema"].schema}
+    assert schema[CONF_MARKUP].default() == 18.9
+
+
 async def test_open_form_does_not_block_a_new_setup(recorder_mock, enable_custom_integrations, hass: HomeAssistant, no_frontend) -> None:
     first = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
     second = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})

@@ -19,8 +19,8 @@ Already filled in, change them if you like:
 | Field | Default | Meaning |
 |---|---|---|
 | Country | from your Home Assistant settings | Sets the day-ahead price zone and the VAT |
-| Dynamic tariff markup | DE 21 ct/kWh, AT 14 ct/kWh | What a dynamic tariff costs on top of the spot price: grid fees, levies, supplier margin, incl. VAT. A typical value, check offers and your grid area (see below) |
-| Extra base fee | 6 €/month | How much higher the dynamic tariff's base fee is than yours |
+| Dynamic tariff markup | DE 18.9 ct/kWh, AT 14 ct/kWh | What a dynamic tariff costs per kWh on top of the spot price: grid fees and levies (plus the supplier's per-kWh charge, if it has one), incl. VAT. A typical value, check offers and your grid area (see below) |
+| Extra base fee | 6 €/month | How much higher the dynamic tariff's base fee is than yours. Dynamic suppliers usually take their margin here, as a monthly fee |
 
 The grid import comes from the energy dashboard (**Settings → Dashboards → Energy → Electricity grid**). If no grid import is set there, the setup asks for a kWh meter. All settings can be changed later under **Configure**.
 
@@ -53,8 +53,8 @@ Spot prices: [Energy-Charts](https://www.energy-charts.info/) (Fraunhofer ISE), 
 
 ### Where the default markup comes from
 
-- **Germany, 21 ct/kWh (as of October 2026):** BDEW-Strompreisanalyse Oktober 2026, households with 3,500 kWh/year. On the reference date 1 Oct 2026 (new-customer tariffs) the average price is 38.9 ct: 9.2 ct grid charge and 12.9 ct taxes and levies incl. 6.2 ct VAT. Grid charge plus taxes and levies without VAT, plus 19 % VAT: (9.2 + 6.7) × 1.19 = 18.9 ct. The 2026 year average in the same analysis (37.3 ct; 9.24 ct grid, 6.66 ct taxes and levies without VAT) gives the same 18.9 ct. About 2 ct for the supplier's margin makes 21 ct.
-- **Austria, 14 ct/kWh (as of 2026):** net 9.40 ct average grid charge (E-Control, press release of 18 Dec 2025, households, grid level 7 not metered, 3,500 kWh/year) + 0.10 ct electricity levy for households in 2026 (Elektrizitätsabgabegesetz, amended Dec 2025; 1.5 ct before and, unless extended, again from 2027) + 0.74 ct renewables levy (Erneuerbaren-Förderbeitragsverordnung 2025, BGBl. II Nr. 419/2024) + 1.50 ct supplier margin of an hourly tariff (aWATTar HOURLY), all plus 20 % VAT. Grid charges differ by area, from 6.93 ct (Vorarlberg) to 19.67 ct (Kleinwalsertal) net in the same E-Control table: adjust the markup to your area.
+- **Germany, 18.9 ct/kWh (as of October 2026):** BDEW-Strompreisanalyse Oktober 2026, households with 3,500 kWh/year. On the reference date 1 Oct 2026 (new-customer tariffs) the average price is 38.9 ct: 9.2 ct grid charge and 12.9 ct taxes and levies incl. 6.2 ct VAT. Grid charge plus taxes and levies without VAT, plus 19 % VAT: (9.2 + 6.7) × 1.19 = 18.9 ct. The 2026 year average in the same analysis (37.3 ct; 9.24 ct grid, 6.66 ct taxes and levies without VAT) gives the same 18.9 ct. German dynamic suppliers (e.g. Tibber) take their margin as a monthly fee, which the extra base fee covers, so no margin is added per kWh.
+- **Austria, 14 ct/kWh (as of 2026):** net 9.40 ct average grid charge (E-Control, press release of 18 Dec 2025, households, grid level 7 not metered, 3,500 kWh/year) + 0.10 ct electricity levy for households in 2026 (Elektrizitätsabgabegesetz, amended Dec 2025; 1.5 ct before and, unless extended, again from 2027) + 0.74 ct renewables levy (Erneuerbaren-Förderbeitragsverordnung 2025, BGBl. II Nr. 419/2024) + 1.50 ct supplier charge per kWh of an hourly tariff (aWATTar HOURLY, which charges this per kWh in addition to its monthly fee), all plus 20 % VAT. Grid charges differ by area, from 6.93 ct (Vorarlberg) to 19.67 ct (Kleinwalsertal) net in the same E-Control table: adjust the markup to your area.
 
 This is an estimate based on typical values, not an offer and not advice.
 
