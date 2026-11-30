@@ -284,6 +284,7 @@ class DynamicTariffCheckCard extends HTMLElement {
       ? `<p class="warn">${this._esc(t.missing(this._num(a.missing_kwh, 1)))}</p>` : "";
 
     return `
+      ${this._day(a)}
       <div class="verdict v-${this._esc(verdict)}">
         <svg class="sign" viewBox="0 0 24 24" aria-hidden="true">${ICON[verdict] || ""}</svg>
         <div>
@@ -300,7 +301,6 @@ class DynamicTariffCheckCard extends HTMLElement {
           <span class="v">${this._money(dynTotal, cur)}</span>
           <span class="s">${this._esc(t.avg)} ${this._esc(this._ct(a.avg_dynamic_price || 0))}</span></div>
       </div>
-      ${this._day(a)}
       <div class="months">
         <div class="mhead">
           <span class="k">${this._esc(t.months)}</span>
@@ -453,7 +453,7 @@ const STYLE = `
   .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
   .sw.fixed, .b.fixed { background: var(--dtc-fixed); opacity: 0.55; }
   .sw.dyn, .b.dyn { background: var(--dtc-dyn); }
-  .day { border-top: 1px solid var(--divider-color); padding-top: 12px; margin-bottom: 16px; }
+  .day { border-bottom: 1px solid var(--divider-color); padding-bottom: 12px; margin-bottom: 16px; }
   .day .mhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .nowval { font-size: 0.8125rem; font-weight: 600; color: var(--primary-text-color);
     font-variant-numeric: tabular-nums; }
