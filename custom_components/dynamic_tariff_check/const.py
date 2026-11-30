@@ -11,6 +11,15 @@ CONF_GRID_ENTITY = "grid_entity"  # only when the energy dashboard has no grid s
 # Default markup of a dynamic tariff: everything per kWh on top of the spot
 # price, incl. VAT. A typical value; users change it in the options.
 #
+# DE, 21 ct/kWh (BDEW-Strompreisanalyse Oktober 2026, households, 3,500 kWh,
+# p. 9, net components):
+#   9.24 ct grid charge (incl. the share of the fixed fee)
+#   6.66 ct electricity tax 2.050 + concession levy 1.666 + special grid use
+#        surcharge 1.559 + offshore grid levy 0.941 + CHP levy 0.446
+#   (9.24 + 6.66) x 1.19 = 18.92 ct; the remaining ~2.1 ct incl. VAT is the
+#   supplier margin of a dynamic tariff. VAT on the spot price is added
+#   separately, so the BDEW VAT line (5.95 ct) is not part of the markup.
+#
 # AT, 14 ct/kWh (as of 2026), net components x 1.20 VAT:
 #   9.40 ct grid charge, Austrian average, grid level 7 not metered,
 #        3,500 kWh/year (E-Control press release 18 Dec 2025,
