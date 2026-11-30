@@ -28,7 +28,7 @@ The grid import comes from the energy dashboard (**Settings → Dashboards → E
 
 The card is installed with the integration. Add it to a dashboard: **Edit dashboard → Add card → Dynamic Tariff Check**. It finds the integration on its own.
 
-It shows a clear verdict, the difference in euros, both totals, a bar per month (fixed vs. dynamic) and the assumptions used.
+It shows a clear verdict, the difference in euros, both totals, today's dynamic price per hour against your fixed price, a bar per month (fixed vs. dynamic) and the assumptions used. The spot price source is named in the setup dialog and below.
 
 ## Sensors
 

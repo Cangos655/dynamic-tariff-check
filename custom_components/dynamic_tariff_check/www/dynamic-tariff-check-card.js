@@ -8,7 +8,6 @@
 
 const CARD_VERSION = "0.1.0";
 const SETUP_LINK = "/config/integrations/integration/dynamic_tariff_check";
-const SOURCE_LINK = "https://www.energy-charts.info/";
 
 const TEXT = {
   en: {
@@ -36,7 +35,12 @@ const TEXT = {
     assumptions: (markup, fee, vat) =>
       `Assumed dynamic tariff: spot price + ${vat} VAT + ${markup}, base fee +${fee}/month. Grid import only.`,
     change: "Change assumptions",
-    source: "Spot prices: Energy-Charts, Bundesnetzagentur | SMARD.de (CC BY 4.0)",
+    today: "Today, dynamic price per hour",
+    your_price: (v) => `your price ${v}`,
+    now: (v) => `now ${v}`,
+    cheaper_hours: (n, total) => `${n} of ${total} hours cheaper than your price`,
+    cheapest: (h, v) => `cheapest ${h}:00 at ${v}`,
+    dearest: (h, v) => `most expensive ${h}:00 at ${v}`,
     missing: (kwh) => `${kwh} kWh had no spot price and are left out.`,
     not_set_up: "Dynamic Tariff Check is not set up yet.",
     set_up: "Set up",
@@ -70,7 +74,12 @@ const TEXT = {
     assumptions: (markup, fee, vat) =>
       `Angenommener dynamischer Tarif: Börsenpreis + ${vat} MwSt. + ${markup}, Grundgebühr +${fee}/Monat. Nur Netzbezug.`,
     change: "Annahmen ändern",
-    source: "Börsenpreise: Energy-Charts, Bundesnetzagentur | SMARD.de (CC BY 4.0)",
+    today: "Heute, dynamischer Preis je Stunde",
+    your_price: (v) => `dein Preis ${v}`,
+    now: (v) => `jetzt ${v}`,
+    cheaper_hours: (n, total) => `${n} von ${total} Stunden günstiger als dein Preis`,
+    cheapest: (h, v) => `günstigste ${h} Uhr mit ${v}`,
+    dearest: (h, v) => `teuerste ${h} Uhr mit ${v}`,
     missing: (kwh) => `Für ${kwh} kWh fehlte der Börsenpreis, sie sind nicht eingerechnet.`,
     not_set_up: "Dynamic Tariff Check ist noch nicht eingerichtet.",
     set_up: "Einrichten",
@@ -197,7 +206,7 @@ class DynamicTariffCheckCard extends HTMLElement {
     const stateObj = entityId ? this._hass.states[entityId] : null;
     const sig = JSON.stringify([
       stateObj?.state, stateObj?.attributes?.calculated_at, this._month, this._lang,
-      !!this._hass.themes?.darkMode,
+      !!this._hass.themes?.darkMode, this._local(Date.now() / 1000).key,
     ]);
     if (!force && sig === this._sig) return;
     this._sig = sig;
@@ -291,6 +300,7 @@ class DynamicTariffCheckCard extends HTMLElement {
           <span class="v">${this._money(dynTotal, cur)}</span>
           <span class="s">${this._esc(t.avg)} ${this._esc(this._ct(a.avg_dynamic_price || 0))}</span></div>
       </div>
+      ${this._day(a)}
       <div class="months">
         <div class="mhead">
           <span class="k">${this._esc(t.months)}</span>
@@ -314,8 +324,67 @@ class DynamicTariffCheckCard extends HTMLElement {
         <p>${this._esc(t.assumptions(this._ct(a.markup || 0), this._money(a.extra_fee || 0, cur), vat))}</p>
         <div class="links">
           <a href="${SETUP_LINK}" data-nav="${SETUP_LINK}">${this._esc(t.change)}</a>
-          <a href="${SOURCE_LINK}" target="_blank" rel="noopener">${this._esc(t.source)}</a>
         </div>
+      </div>`;
+  }
+
+  _local(ts) {
+    // date and hour in Home Assistant's time zone, not the browser's
+    const tz = this._hass?.config?.time_zone;
+    try {
+      const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+        timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", hourCycle: "h23",
+      }).formatToParts(new Date(ts * 1000)).map((p) => [p.type, p.value]));
+      const date = `${parts.year}-${parts.month}-${parts.day}`;
+      return { date, hour: Number(parts.hour), key: `${date} ${parts.hour}` };
+    } catch (e) {
+      const d = new Date(ts * 1000);
+      const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      return { date, hour: d.getHours(), key: `${date} ${d.getHours()}` };
+    }
+  }
+
+  _day(a) {
+    const t = this._t;
+    const now = this._local(Date.now() / 1000);
+    const hours = (Array.isArray(a.upcoming) ? a.upcoming : [])
+      .map((p) => ({ ...this._local(p.start), price: Number(p.price) }))
+      .filter((p) => p.date === now.date && Number.isFinite(p.price));
+    if (hours.length < 2) return "";
+    const fixed = Number(a.fixed_price) || 0;
+    // Scale from a little below the lowest value, so the day's swing shows;
+    // the dashed line and the numbers below give the absolute level.
+    const hi = Math.max(...hours.map((h) => h.price), fixed);
+    const lo = Math.min(...hours.map((h) => h.price), fixed);
+    const span = Math.max(hi - lo, 1);
+    const floor = Math.max(0, lo - span * 0.6);
+    const top = hi + span * 0.15;
+    const pct = (v) => Math.max(0, Math.min(100, ((v - floor) / (top - floor)) * 100));
+    const cheap = hours.filter((h) => h.price < fixed);
+    const min = hours.reduce((m, h) => (h.price < m.price ? h : m));
+    const max = hours.reduce((m, h) => (h.price > m.price ? h : m));
+    const cur = hours.find((h) => h.hour === now.hour);
+    const two = (n) => String(n).padStart(2, "0");
+    const bars = hours.map((h) => `
+      <span class="hb${h.price < fixed ? " low" : ""}${cur && h.hour === cur.hour ? " now" : ""}"
+        style="height:${Math.max(1, pct(h.price))}%"></span>`).join("");
+    const summary = [
+      t.cheaper_hours(cheap.length, hours.length),
+      t.cheapest(two(min.hour), this._ct(min.price)),
+      t.dearest(two(max.hour), this._ct(max.price)),
+    ].join(" · ");
+    return `
+      <div class="day">
+        <div class="mhead"><span class="k">${this._esc(t.today)}</span>
+          ${cur ? `<span class="nowval">${this._esc(t.now(this._ct(cur.price)))}</span>` : ""}</div>
+        <div class="dchart" role="img" aria-label="${this._esc(t.today + ": " + summary)}">
+          <div class="hbars">${bars}</div>
+          <div class="fixline" style="bottom:${pct(fixed)}%">
+            <span>${this._esc(t.your_price(this._ct(fixed)))}</span></div>
+        </div>
+        <div class="hlabels" aria-hidden="true"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+        <div class="s">${this._esc(summary)}</div>
       </div>`;
   }
 
@@ -384,6 +453,21 @@ const STYLE = `
   .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
   .sw.fixed, .b.fixed { background: var(--dtc-fixed); opacity: 0.55; }
   .sw.dyn, .b.dyn { background: var(--dtc-dyn); }
+  .day { border-top: 1px solid var(--divider-color); padding-top: 12px; margin-bottom: 16px; }
+  .day .mhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .nowval { font-size: 0.8125rem; font-weight: 600; color: var(--primary-text-color);
+    font-variant-numeric: tabular-nums; }
+  .dchart { position: relative; height: 110px; margin-top: 4px; }
+  .hbars { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 2px; }
+  .hb { flex: 1; min-width: 0; border-radius: 2px 2px 0 0; background: var(--dtc-fixed); opacity: 0.45; }
+  .hb.low { background: var(--dtc-good); opacity: 0.75; }
+  .hb.now { opacity: 1; outline: 2px solid var(--primary-text-color); outline-offset: 1px; }
+  .fixline { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--primary-text-color); }
+  .fixline span { position: absolute; right: 0; bottom: 3px; font-size: 0.6875rem; padding: 0 4px;
+    border-radius: 4px; background: var(--card-background-color, var(--ha-card-background, #fff));
+    color: var(--primary-text-color); white-space: nowrap; }
+  .hlabels { display: flex; justify-content: space-between; font-size: 0.625rem; color: var(--secondary-text-color);
+    margin: 4px 0 6px; }
   .months { border-top: 1px solid var(--divider-color); padding-top: 12px; }
   .mhead { margin-bottom: 8px; }
   .chart { display: flex; align-items: stretch; gap: 2px; height: 120px; }

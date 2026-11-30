@@ -88,7 +88,9 @@ class TariffSensor(CoordinatorEntity[TariffCoordinator], SensorEntity):
 
     _attr_has_entity_name = True
     # the month list changes every run: keep it out of the database
-    _unrecorded_attributes = frozenset({"months", "calculated_at", "price_source", "grid_meters"})
+    _unrecorded_attributes = frozenset(
+        {"months", "upcoming", "calculated_at", "price_source", "grid_meters"}
+    )
     entity_description: TariffSensorDescription
 
     def __init__(self, coordinator: TariffCoordinator, entry: ConfigEntry,
@@ -146,5 +148,7 @@ class TariffSensor(CoordinatorEntity[TariffCoordinator], SensorEntity):
                 }
                 for m in c.months
             ],
+            # hourly end prices in ct/kWh from today 00:00 (for the day curve)
+            "upcoming": [{"start": h, "price": round(p * 100, 2)} for h, p in data.upcoming],
             "calculated_at": data.calculated_at,
         }

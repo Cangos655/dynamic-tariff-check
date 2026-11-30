@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 import logging
 
@@ -56,6 +56,9 @@ class TariffData:
     grid_ids: list[str]
     price_complete: bool  # False: some hours had no spot price
     calculated_at: str
+    # dynamic end price per hour from today 00:00 local, today and (from
+    # about 13:00) tomorrow: [(hour start, currency/kWh incl. VAT and markup)]
+    upcoming: list[tuple[int, float]] = field(default_factory=list)
 
 
 async def async_grid_ids(hass: HomeAssistant, settings: dict) -> list[str]:
@@ -85,6 +88,7 @@ class TariffCoordinator(DataUpdateCoordinator[TariffData]):
             config_entry=entry,
             name=DOMAIN,
             update_interval=timedelta(hours=UPDATE_INTERVAL_HOURS),
+
         )
         self._store: Store = Store(hass, STORAGE_VERSION, f"{DOMAIN}.prices")
         self._cache: dict | None = None  # {bzn: {"from", "until", "prices": {hour: €/kWh}}}
@@ -152,6 +156,19 @@ class TariffCoordinator(DataUpdateCoordinator[TariffData]):
         await self._store.async_save(self._cache)
         return prices, ok
 
+    async def _async_upcoming(self, bzn: str, vat: float, markup: float) -> list[tuple[int, float]]:
+        """Day-ahead prices for today and tomorrow (local time), as end prices.
+
+        A small request on every update; a failure only hides the day curve.
+        """
+        start = int(dt_util.start_of_local_day().timestamp())
+        try:
+            spot = await self._fetch_chunk(bzn, start, start + 2 * 86400)
+        except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+            _LOGGER.debug("No day-ahead prices for today: %s", err)
+            return []
+        return [(h, spot[h] * (1 + vat) + markup) for h in sorted(spot)]
+
     # --- grid import -------------------------------------------------------
 
     async def _async_hourly_import(self, ids: list[str], start, end) -> dict[int, float]:
@@ -199,6 +216,7 @@ class TariffCoordinator(DataUpdateCoordinator[TariffData]):
         result = compare(
             hourly, spot, fixed_price, markup, info["vat"], extra_fee, tz, int(end.timestamp())
         )
+        upcoming = await self._async_upcoming(info["bzn"], info["vat"], markup)
         now_local = dt_util.now()
         first_of_month = now_local.replace(day=1)
         last_month = (first_of_month - timedelta(days=1)).strftime("%Y-%m")
@@ -214,4 +232,5 @@ class TariffCoordinator(DataUpdateCoordinator[TariffData]):
             grid_ids=ids,
             price_complete=ok and result.missing_kwh == 0,
             calculated_at=dt_util.utcnow().isoformat(),
+            upcoming=upcoming,
         )

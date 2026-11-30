@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Dynamic Tariff Check",
-        "description": "Prices your real grid import from the energy dashboard with your fixed tariff and with a dynamic tariff. Only your energy price is missing.",
+        "description": "Prices your real grid import from the energy dashboard with your fixed tariff and with a dynamic tariff. Only your energy price is missing.\n\nSpot prices: Energy-Charts (Fraunhofer ISE), data from Bundesnetzagentur | SMARD.de, CC BY 4.0.",
         "data": {
           "price": "Your energy price",
           "country": "Country",
@@ -49,7 +49,8 @@
           "markup": "What a dynamic tariff costs on top of the spot price: grid fees, levies, supplier margin, including VAT. The default is a typical value.",
           "extra_fee": "How much higher the dynamic tariff's base fee is than your current one.",
           "grid_entity": "A kWh meter counting the energy drawn from the grid. Leave empty to use the grid import of the energy dashboard."
-        }
+        },
+        "description": "Spot prices: Energy-Charts (Fraunhofer ISE), data from Bundesnetzagentur | SMARD.de, CC BY 4.0."
       }
     },
     "error": {

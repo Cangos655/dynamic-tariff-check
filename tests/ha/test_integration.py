@@ -156,8 +156,11 @@ async def test_sensors_from_statistics(recorder_mock, enable_custom_integrations
     assert attrs["verdict"] == "fixed"
     assert attrs["price_complete"] is True
     assert sum(m["kwh"] for m in attrs["months"]) == pytest.approx(24.0)
+    # day curve: end prices (0.10 x 1.19 + 0.21 = 32.9 ct) for hours from today
+    assert attrs["upcoming"]
+    assert attrs["upcoming"][0]["price"] == pytest.approx(32.9)
 
-    # second run: prices come from the cache, no new request for old hours
+    # second run: old hours come from the cache, only today's prices are asked
     calls = aioclient_mock.call_count
     await entry.runtime_data.async_refresh()
-    assert aioclient_mock.call_count == calls
+    assert aioclient_mock.call_count == calls + 1
