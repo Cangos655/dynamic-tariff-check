@@ -38,6 +38,8 @@ const TEXT = {
     today: "Today, dynamic price per hour",
     your_price: (v) => `your price ${v}`,
     now: (v) => `now ${v}`,
+    at_hour: (h, v) => `${h}:00 ${v}`,
+    back_now: "Show current hour",
     cheaper_hours: (n, total) => `${n} of ${total} hours cheaper than your price`,
     cheapest: (h, v) => `cheapest ${h}:00 at ${v}`,
     dearest: (h, v) => `most expensive ${h}:00 at ${v}`,
@@ -77,6 +79,8 @@ const TEXT = {
     today: "Heute, dynamischer Preis je Stunde",
     your_price: (v) => `dein Preis ${v}`,
     now: (v) => `jetzt ${v}`,
+    at_hour: (h, v) => `${h} Uhr ${v}`,
+    back_now: "Aktuelle Stunde zeigen",
     cheaper_hours: (n, total) => `${n} von ${total} Stunden günstiger als dein Preis`,
     cheapest: (h, v) => `günstigste ${h} Uhr mit ${v}`,
     dearest: (h, v) => `teuerste ${h} Uhr mit ${v}`,
@@ -112,6 +116,7 @@ class DynamicTariffCheckCard extends HTMLElement {
   setConfig(config) {
     this._config = { ...config };
     this._month = null;
+    this._hour = null; // tapped hour of the day curve, null = current hour
     this._sig = null;
     this._render(true);
   }
@@ -365,10 +370,22 @@ class DynamicTariffCheckCard extends HTMLElement {
     const min = hours.reduce((m, h) => (h.price < m.price ? h : m));
     const max = hours.reduce((m, h) => (h.price > m.price ? h : m));
     const cur = hours.find((h) => h.hour === now.hour);
+    if (this._hour && this._hour.date !== now.date) this._hour = null;
+    const picked = this._hour ? hours.find((h) => h.hour === this._hour.hour) : null;
     const two = (n) => String(n).padStart(2, "0");
-    const bars = hours.map((h) => `
-      <span class="hb${h.price < fixed ? " low" : ""}${cur && h.hour === cur.hour ? " now" : ""}"
-        style="height:${Math.max(1, pct(h.price))}%"></span>`).join("");
+    const bars = hours.map((h) => {
+      const label = t.at_hour(two(h.hour), this._ct(h.price));
+      const sel = picked ? h.hour === picked.hour : cur && h.hour === cur.hour;
+      return `
+      <button type="button" class="hc${sel ? " sel" : ""}" data-hour="${h.hour}" data-date="${h.date}"
+        aria-pressed="${sel ? "true" : "false"}" aria-label="${this._esc(label)}" title="${this._esc(label)}">
+        <span class="hb${h.price < fixed ? " low" : ""}${cur && h.hour === cur.hour ? " now" : ""}"
+          style="height:${Math.max(1, pct(h.price))}%"></span></button>`;
+    }).join("");
+    const head = picked
+      ? `<button type="button" class="nowval pick" data-hour-reset title="${this._esc(t.back_now)}"
+          aria-label="${this._esc(t.back_now)}">${this._esc(t.at_hour(two(picked.hour), this._ct(picked.price)))}</button>`
+      : cur ? `<span class="nowval">${this._esc(t.now(this._ct(cur.price)))}</span>` : "";
     const summary = [
       t.cheaper_hours(cheap.length, hours.length),
       t.cheapest(two(min.hour), this._ct(min.price)),
@@ -377,8 +394,8 @@ class DynamicTariffCheckCard extends HTMLElement {
     return `
       <div class="day">
         <div class="mhead"><span class="k">${this._esc(t.today)}</span>
-          ${cur ? `<span class="nowval">${this._esc(t.now(this._ct(cur.price)))}</span>` : ""}</div>
-        <div class="dchart" role="img" aria-label="${this._esc(t.today + ": " + summary)}">
+          <span aria-live="polite">${head}</span></div>
+        <div class="dchart" role="group" aria-label="${this._esc(t.today + ": " + summary)}">
           <div class="hbars">${bars}</div>
           <div class="fixline" style="bottom:${pct(fixed)}%">
             <span>${this._esc(t.your_price(this._ct(fixed)))}</span></div>
@@ -400,6 +417,21 @@ class DynamicTariffCheckCard extends HTMLElement {
         this._render(true);
       })
     );
+    root.querySelectorAll("[data-hour]").forEach((el) =>
+      el.addEventListener("click", (ev) => {
+        const h = Number(el.dataset.hour);
+        const same = this._hour && this._hour.hour === h;
+        const isNow = this._local(Date.now() / 1000).hour === h;
+        this._hour = same || isNow ? null : { hour: h, date: el.dataset.date };
+        this._render(true);
+        // keep the keyboard focus after the re-render; a tap shows no ring
+        if (ev.detail === 0) root.querySelector(`[data-hour="${h}"]`)?.focus();
+      })
+    );
+    root.querySelector("[data-hour-reset]")?.addEventListener("click", () => {
+      this._hour = null;
+      this._render(true);
+    });
     root.querySelectorAll("[data-step]").forEach((el) =>
       el.addEventListener("click", () => {
         const list = keys();
@@ -455,14 +487,21 @@ const STYLE = `
   .sw.dyn, .b.dyn { background: var(--dtc-dyn); }
   .day { border-bottom: 1px solid var(--divider-color); padding-bottom: 12px; margin-bottom: 16px; }
   .day .mhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .nowval { font-size: 0.8125rem; font-weight: 600; color: var(--primary-text-color);
+  .nowval { font-size: 0.8125rem; font-weight: 600; color: var(--primary-text-color); white-space: nowrap;
     font-variant-numeric: tabular-nums; }
   .dchart { position: relative; height: 110px; margin-top: 4px; }
   .hbars { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 2px; }
+  .hc { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; padding: 0; margin: 0;
+    border: 0; background: transparent; cursor: pointer; color: inherit; -webkit-tap-highlight-color: transparent; }
+  .hc:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 1px; border-radius: 2px; }
   .hb { flex: 1; min-width: 0; border-radius: 2px 2px 0 0; background: var(--dtc-fixed); opacity: 0.45; }
+  .hc.sel .hb { opacity: 1; outline: 2px solid var(--primary-text-color); outline-offset: 1px; }
   .hb.low { background: var(--dtc-good); opacity: 0.75; }
-  .hb.now { opacity: 1; outline: 2px solid var(--primary-text-color); outline-offset: 1px; }
-  .fixline { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--primary-text-color); }
+  .hb.now { opacity: 0.9; }
+  .nowval.pick { border: 0; background: transparent; padding: 0; font-family: inherit; cursor: pointer;
+    color: var(--primary-color); text-decoration: underline; text-underline-offset: 2px; }
+  .fixline { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--primary-text-color);
+    pointer-events: none; }
   .fixline span { position: absolute; right: 0; bottom: 3px; font-size: 0.6875rem; padding: 0 4px;
     border-radius: 4px; background: var(--card-background-color, var(--ha-card-background, #fff));
     color: var(--primary-text-color); white-space: nowrap; }
