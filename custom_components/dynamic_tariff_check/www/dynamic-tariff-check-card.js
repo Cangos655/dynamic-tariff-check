@@ -13,13 +13,20 @@ const TEXT = {
   en: {
     title: "Dynamic tariff?",
     verdict: {
-      dynamic: "A dynamic tariff would have paid off",
-      fixed: "Your fixed tariff was cheaper",
+      dynamic: "Dynamic would have been cheaper",
+      fixed: "Your fixed tariff fits",
       equal: "Hardly any difference",
     },
-    saved: (v) => `${v} saved`,
-    more: (v) => `${v} more`,
-    with_dynamic: "with a dynamic tariff",
+    big: {
+      dynamic: (v) => `about ${v} less`,
+      fixed: (v) => `${v} cheaper`,
+      equal: (v) => `about ${v} difference`,
+    },
+    sub: {
+      dynamic: "with a dynamic tariff",
+      fixed: "than a dynamic tariff",
+      equal: "between fixed and dynamic",
+    },
     period: (d) => `in the last ${d} ${d === 1 ? "day" : "days"}`,
     per_year: (v) => `about ${v} per year`,
     fixed: "Fixed",
@@ -63,13 +70,20 @@ const TEXT = {
   de: {
     title: "Dynamischer Tarif?",
     verdict: {
-      dynamic: "Ein dynamischer Tarif hätte sich gelohnt",
-      fixed: "Dein fester Tarif war günstiger",
+      dynamic: "Dynamisch wäre günstiger gewesen",
+      fixed: "Dein fester Tarif passt",
       equal: "Kaum ein Unterschied",
     },
-    saved: (v) => `${v} gespart`,
-    more: (v) => `${v} mehr bezahlt`,
-    with_dynamic: "mit einem dynamischen Tarif",
+    big: {
+      dynamic: (v) => `ca. ${v} weniger`,
+      fixed: (v) => `${v} günstiger`,
+      equal: (v) => `ca. ${v} Unterschied`,
+    },
+    sub: {
+      dynamic: "mit einem dynamischen Tarif",
+      fixed: "als ein dynamischer Tarif",
+      equal: "zwischen fest und dynamisch",
+    },
     period: (d) => `in den letzten ${d} ${d === 1 ? "Tag" : "Tagen"}`,
     per_year: (v) => `etwa ${v} pro Jahr`,
     fixed: "Fest",
@@ -112,9 +126,11 @@ const TEXT = {
   },
 };
 
+// Colour and sign follow what is good for the user, never red: a fixed
+// tariff that is cheaper is a good result, too.
 const ICON = {
-  dynamic: '<path d="M5 12.5l4.5 4.5L19 7.5" />',
-  fixed: '<path d="M7 7l10 10M17 7L7 17" />',
+  dynamic: '<path d="M12 11v6M12 7.6v.01" />',
+  fixed: '<path d="M5 12.5l4.5 4.5L19 7.5" />',
   equal: '<path d="M6 9.5h12M6 14.5h12" />',
 };
 
@@ -271,10 +287,13 @@ class DynamicTariffCheckCard extends HTMLElement {
   _result(savings, a, months) {
     const t = this._t;
     const cur = a.currency;
-    const verdict = a.verdict;
     const days = Math.max(1, Math.round(a.days || 0));
+    // under 10 a year is no real difference either, whatever the share
+    const yearly = a.savings_per_year != null ? Math.abs(a.savings_per_year) : Math.abs(savings) * 365 / days;
+    const verdict = a.verdict === "equal" || yearly < 10 ? "equal"
+      : savings > 0 ? "dynamic" : "fixed";
     const amount = this._money(Math.abs(savings), cur);
-    const headline = savings >= 0 ? t.saved(amount) : t.more(amount);
+    const headline = t.big[verdict](amount);
     const fixedTotal = months.reduce((s, m) => s + (m.fixed || 0), 0);
     const dynTotal = months.reduce((s, m) => s + (m.dynamic || 0), 0);
     const perYear = days < 360 && a.savings_per_year != null
@@ -314,7 +333,7 @@ class DynamicTariffCheckCard extends HTMLElement {
         <div>
           <div class="vtext">${this._esc(t.verdict[verdict] || "")}</div>
           <div class="big">${this._esc(headline)}</div>
-          <div class="sub">${this._esc(t.with_dynamic)} · ${this._esc(t.period(days))}${this._esc(perYear)}</div>
+          <div class="sub">${this._esc(t.sub[verdict])} · ${this._esc(t.period(days))}${this._esc(perYear)}</div>
         </div>
       </div>
       <div class="stats">
@@ -505,17 +524,17 @@ class DynamicTariffCheckCard extends HTMLElement {
 
 const STYLE = `
   :host { display: block;
-    --dtc-good: #1b873f; --dtc-bad: #c62828; --dtc-even: #b26a00;
+    --dtc-good: #1b873f; --dtc-info: #00796b; --dtc-even: #6b6b6b;
     --dtc-fixed: var(--secondary-text-color); --dtc-dyn: var(--primary-color); }
-  :host([dark]) { --dtc-good: #4cc26f; --dtc-bad: #ff6b6b; --dtc-even: #f0a83a; }
+  :host([dark]) { --dtc-good: #4cc26f; --dtc-info: #4db6ac; --dtc-even: #9e9e9e; --dtc-sign: #121212; }
   ha-card { padding: 16px; container: dtc / inline-size; }
   .title { margin: 0 0 12px; font-size: 1.25rem; font-weight: 500; line-height: 1.3;
     color: var(--primary-text-color); }
   .verdict { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 12px;
     border: 1px solid var(--divider-color); border-left: 6px solid var(--vc); }
-  .v-dynamic { --vc: var(--dtc-good); } .v-fixed { --vc: var(--dtc-bad); } .v-equal { --vc: var(--dtc-even); }
+  .v-fixed { --vc: var(--dtc-good); } .v-dynamic { --vc: var(--dtc-info); } .v-equal { --vc: var(--dtc-even); }
   .sign { flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; background: var(--vc);
-    fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; padding: 4px;
+    fill: none; stroke: var(--dtc-sign, #fff); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; padding: 4px;
     box-sizing: border-box; }
   .vtext { font-weight: 600; color: var(--primary-text-color); line-height: 1.3; }
   .big { font-size: 1.75rem; font-weight: 600; line-height: 1.15; margin-top: 4px;
