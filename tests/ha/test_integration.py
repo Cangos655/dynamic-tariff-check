@@ -52,14 +52,14 @@ async def test_flow_one_field(recorder_mock, enable_custom_integrations, hass: H
     assert result["type"] is FlowResultType.FORM
     schema = {str(k): k for k in result["data_schema"].schema}
     assert schema[CONF_COUNTRY].default() == "AT"
-    assert schema[CONF_MARKUP].default() == 16.0
+    assert schema[CONF_MARKUP].default() == 14.0
     assert schema[CONF_EXTRA_FEE].default() == 6.0
 
     with patch(FLOW, return_value=["sensor.grid"]), patch(
         "custom_components.dynamic_tariff_check.async_setup_entry", return_value=True
     ):
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {CONF_PRICE: 31.5, CONF_COUNTRY: "AT", CONF_MARKUP: 16.0, CONF_EXTRA_FEE: 6.0}
+            result["flow_id"], {CONF_PRICE: 31.5, CONF_COUNTRY: "AT", CONF_MARKUP: 14.0, CONF_EXTRA_FEE: 6.0}
         )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"][CONF_PRICE] == 31.5

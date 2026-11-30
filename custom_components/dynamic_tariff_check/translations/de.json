@@ -11,7 +11,7 @@
           "extra_fee": "Mehr-Grundgebühr dynamischer Tarif pro Monat"
         },
         "data_description": {
-          "price": "Steht auf deiner Stromrechnung, in ct/kWh inklusive MwSt.",
+          "price": "Steht auf deiner Stromrechnung, in ct/kWh inklusive MwSt. In Österreich: Energiepreis plus Netzentgelte und Abgaben je kWh.",
           "country": "Bestimmt die Börsenpreis-Zone und die MwSt.",
           "markup": "Was ein dynamischer Tarif zusätzlich zum Börsenpreis kostet: Netzentgelte, Abgaben, Anbieter-Aufschlag, inklusive MwSt. Vorgabe ist ein Richtwert.",
           "extra_fee": "Wie viel die Grundgebühr des dynamischen Tarifs über deiner jetzigen liegt."
@@ -44,7 +44,7 @@
           "grid_entity": "Stromzähler Netzbezug"
         },
         "data_description": {
-          "price": "Steht auf deiner Stromrechnung, in ct/kWh inklusive MwSt.",
+          "price": "Steht auf deiner Stromrechnung, in ct/kWh inklusive MwSt. In Österreich: Energiepreis plus Netzentgelte und Abgaben je kWh.",
           "country": "Bestimmt die Börsenpreis-Zone und die MwSt.",
           "markup": "Was ein dynamischer Tarif zusätzlich zum Börsenpreis kostet: Netzentgelte, Abgaben, Anbieter-Aufschlag, inklusive MwSt. Vorgabe ist ein Richtwert.",
           "extra_fee": "Wie viel die Grundgebühr des dynamischen Tarifs über deiner jetzigen liegt.",

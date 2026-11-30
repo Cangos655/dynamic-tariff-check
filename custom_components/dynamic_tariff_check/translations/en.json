@@ -11,7 +11,7 @@
           "extra_fee": "Extra base fee of the dynamic tariff per month"
         },
         "data_description": {
-          "price": "From your electricity bill, in ct/kWh including VAT.",
+          "price": "From your electricity bill, in ct/kWh including VAT. In Austria: energy price plus grid charges and levies per kWh.",
           "country": "Sets the day-ahead price zone and the VAT.",
           "markup": "What a dynamic tariff costs on top of the spot price: grid fees, levies, supplier margin, including VAT. The default is a typical value.",
           "extra_fee": "How much higher the dynamic tariff's base fee is than your current one."
@@ -44,7 +44,7 @@
           "grid_entity": "Grid import meter"
         },
         "data_description": {
-          "price": "From your electricity bill, in ct/kWh including VAT.",
+          "price": "From your electricity bill, in ct/kWh including VAT. In Austria: energy price plus grid charges and levies per kWh.",
           "country": "Sets the day-ahead price zone and the VAT.",
           "markup": "What a dynamic tariff costs on top of the spot price: grid fees, levies, supplier margin, including VAT. The default is a typical value.",
           "extra_fee": "How much higher the dynamic tariff's base fee is than your current one.",

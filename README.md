@@ -12,14 +12,14 @@ Works in Germany and Austria (day-ahead zones DE-LU and AT). English and German.
 
 ## Setup
 
-One field is required: **your energy price** in ct/kWh including VAT, as it is on your electricity bill.
+One field is required: **your energy price** in ct/kWh including VAT, as it is on your electricity bill. In Austria the bill shows the energy price and the grid charges separately: enter both together per kWh (energy price + grid charges + levies, incl. VAT), because the markup below includes the grid as well.
 
 Already filled in, change them if you like:
 
 | Field | Default | Meaning |
 |---|---|---|
 | Country | from your Home Assistant settings | Sets the day-ahead price zone and the VAT |
-| Dynamic tariff markup | DE 21 ct/kWh, AT 16 ct/kWh | What a dynamic tariff costs on top of the spot price: grid fees, levies, supplier margin, incl. VAT. A typical value, check offers in your area |
+| Dynamic tariff markup | DE 21 ct/kWh, AT 14 ct/kWh | What a dynamic tariff costs on top of the spot price: grid fees, levies, supplier margin, incl. VAT. A typical value, check offers and your grid area (see below) |
 | Extra base fee | 6 €/month | How much higher the dynamic tariff's base fee is than yours |
 
 The grid import comes from the energy dashboard (**Settings → Dashboards → Energy → Electricity grid**). If no grid import is set there, the setup asks for a kWh meter. All settings can be changed later under **Configure**.
@@ -50,6 +50,10 @@ It shows a clear verdict, the difference in euros, both totals, a bar per month 
 - Behaviour stays as it was: the check does not simulate shifting consumption into cheap hours.
 
 Spot prices: [Energy-Charts](https://www.energy-charts.info/) (Fraunhofer ISE), data from Bundesnetzagentur | SMARD.de, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They are loaded once at startup for the whole period and then only for new hours, and kept locally.
+
+### Where the default markup comes from
+
+- **Austria, 14 ct/kWh (as of 2026):** net 9.40 ct average grid charge (E-Control, press release of 18 Dec 2025, households, grid level 7 not metered, 3,500 kWh/year) + 0.10 ct electricity levy for households in 2026 (Elektrizitätsabgabegesetz, amended Dec 2025; 1.5 ct before and, unless extended, again from 2027) + 0.74 ct renewables levy (Erneuerbaren-Förderbeitragsverordnung 2025, BGBl. II Nr. 419/2024) + 1.50 ct supplier margin of an hourly tariff (aWATTar HOURLY), all plus 20 % VAT. Grid charges differ by area, from 6.93 ct (Vorarlberg) to 19.67 ct (Kleinwalsertal) net in the same E-Control table: adjust the markup to your area.
 
 This is an estimate based on typical values, not an offer and not advice.
 
