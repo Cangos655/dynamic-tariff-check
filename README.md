@@ -22,13 +22,17 @@ Already filled in, change them if you like:
 | Dynamic tariff markup | DE 18.9 ct/kWh, AT 14 ct/kWh | What a dynamic tariff costs per kWh on top of the spot price: grid fees and levies (plus the supplier's per-kWh charge, if it has one), incl. VAT. A typical value, check offers and your grid area (see below) |
 | Extra base fee | 6 €/month | How much higher the dynamic tariff's base fee is than yours. Dynamic suppliers usually take their margin here, as a monthly fee |
 
+**Already on a dynamic tariff?** Enter the fixed price of an offer you are considering in the energy price field. The card then shows an estimate of what the dynamic tariff cost you and what that offer would have cost.
+
+> **Auf Deutsch:** Du hast schon einen dynamischen Tarif? Trag ins Feld den Festpreis eines Angebots ein. Die Karte zeigt dann geschätzt, was dich dynamisch gekostet hat und was das Angebot gekostet hätte.
+
 The grid import comes from the energy dashboard (**Settings → Dashboards → Energy → Electricity grid**). If no grid import is set there, the setup asks for a kWh meter. All settings can be changed later under **Configure**.
 
 ## Card
 
 The card is installed with the integration. Add it to a dashboard: **Edit dashboard → Add card → Dynamic Tariff Check**. It finds the integration on its own.
 
-It shows a clear verdict, the difference in euros, both totals, today's dynamic price per hour against your fixed price, a bar per month (fixed vs. dynamic) and the assumptions used. The spot price source is named in the setup dialog and below.
+It shows a clear verdict, the difference in euros, both totals, today's dynamic price per hour against your fixed price, a bar per month (fixed vs. dynamic) and the assumptions used. The spot price source is named in the setup dialog, in the small print of the card and below.
 
 ## Sensors
 

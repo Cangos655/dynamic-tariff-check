@@ -35,6 +35,10 @@ const TEXT = {
     assumptions: (markup, fee, vat) =>
       `Assumed dynamic tariff: spot price + ${vat} VAT + ${markup}, base fee +${fee}/month. Grid import only.`,
     change: "Change assumptions",
+    disclaimer: "Estimate based on typical values, not tariff advice.",
+    sources: (country) =>
+      `Spot prices: Energy-Charts (Fraunhofer ISE), data Bundesnetzagentur | SMARD.de, CC BY 4.0. Default markup: ${
+        country === "AT" ? "E-Control, as of 18 Dec 2025" : "BDEW electricity price analysis, as of 1 Oct 2026"}.`,
     today: "Today, dynamic price per hour",
     your_price: (v) => `your price ${v}`,
     now: (v) => `now ${v}`,
@@ -81,6 +85,10 @@ const TEXT = {
     assumptions: (markup, fee, vat) =>
       `Angenommener dynamischer Tarif: Börsenpreis + ${vat} MwSt. + ${markup}, Grundgebühr +${fee}/Monat. Nur Netzbezug.`,
     change: "Annahmen ändern",
+    disclaimer: "Schätzung mit typischen Werten, keine Tarifberatung.",
+    sources: (country) =>
+      `Börsenpreise: Energy-Charts (Fraunhofer ISE), Daten Bundesnetzagentur | SMARD.de, CC BY 4.0. Vorgabe-Aufschlag: ${
+        country === "AT" ? "E-Control, Stand 18.12.2025" : "BDEW-Strompreisanalyse, Stand 01.10.2026"}.`,
     today: "Heute, dynamischer Preis je Stunde",
     your_price: (v) => `dein Preis ${v}`,
     now: (v) => `jetzt ${v}`,
@@ -338,6 +346,7 @@ class DynamicTariffCheckCard extends HTMLElement {
       ${missing}
       <div class="foot">
         <p>${this._esc(t.assumptions(this._ct(a.markup || 0), this._money(a.extra_fee || 0, cur), vat))}</p>
+        <p>${this._esc(t.disclaimer)} ${this._esc(t.sources(a.country))}</p>
         <div class="links">
           <a href="${SETUP_LINK}" data-nav="${SETUP_LINK}">${this._esc(t.change)}</a>
         </div>
