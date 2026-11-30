@@ -11,14 +11,19 @@ CONF_GRID_ENTITY = "grid_entity"  # only when the energy dashboard has no grid s
 # Default markup of a dynamic tariff: everything per kWh on top of the spot
 # price, incl. VAT. A typical value; users change it in the options.
 #
-# DE, 21 ct/kWh (BDEW-Strompreisanalyse Oktober 2026, households, 3,500 kWh,
-# p. 9, net components):
-#   9.24 ct grid charge (incl. the share of the fixed fee)
-#   6.66 ct electricity tax 2.050 + concession levy 1.666 + special grid use
-#        surcharge 1.559 + offshore grid levy 0.941 + CHP levy 0.446
-#   (9.24 + 6.66) x 1.19 = 18.92 ct; the remaining ~2.1 ct incl. VAT is the
-#   supplier margin of a dynamic tariff. VAT on the spot price is added
-#   separately, so the BDEW VAT line (5.95 ct) is not part of the markup.
+# DE, 21 ct/kWh, BDEW-Strompreisanalyse Oktober 2026, households, 3,500 kWh.
+# Two bases in it, both give ~18.9 ct before the supplier margin:
+#   Reference date 1 Oct 2026, new-customer tariffs (slide "Durchschnittlicher
+#   Strompreis nach Tarifart", also used by smartlifenow.de): 38.9 ct total,
+#   9.2 grid, 12.9 taxes/levies incl. VAT, 16.8 procurement/sales.
+#   VAT in it 38.9 x 0.19/1.19 = 6.21, so levies without VAT 6.69;
+#   (9.2 + 6.69) x 1.19 = 18.91 ct.
+#   Year average 2026 (slide "Strompreis für Haushalte 2026"): 37.3 ct,
+#   grid 9.24, levies without VAT 6.66 (electricity tax 2.050, concession
+#   1.666, special grid use 1.559, offshore 0.941, CHP 0.446);
+#   (9.24 + 6.66) x 1.19 = 18.92 ct.
+# Plus ~2.1 ct incl. VAT supplier margin of a dynamic tariff = 21 ct. VAT on
+# the spot price is added separately, so the BDEW VAT is not in the markup.
 #
 # AT, 14 ct/kWh (as of 2026), net components x 1.20 VAT:
 #   9.40 ct grid charge, Austrian average, grid level 7 not metered,

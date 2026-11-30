@@ -53,7 +53,7 @@ Spot prices: [Energy-Charts](https://www.energy-charts.info/) (Fraunhofer ISE), 
 
 ### Where the default markup comes from
 
-- **Germany, 21 ct/kWh (as of October 2026):** BDEW-Strompreisanalyse Oktober 2026, households with 3,500 kWh/year: net 9.24 ct grid charge + 6.66 ct taxes and levies without VAT (electricity tax 2.05, concession levy 1.67, special grid use surcharge 1.56, offshore grid levy 0.94, CHP levy 0.45), plus 19 % VAT = 18.92 ct, plus about 2 ct for the supplier's margin.
+- **Germany, 21 ct/kWh (as of October 2026):** BDEW-Strompreisanalyse Oktober 2026, households with 3,500 kWh/year. On the reference date 1 Oct 2026 (new-customer tariffs) the average price is 38.9 ct: 9.2 ct grid charge and 12.9 ct taxes and levies incl. 6.2 ct VAT. Grid charge plus taxes and levies without VAT, plus 19 % VAT: (9.2 + 6.7) × 1.19 = 18.9 ct. The 2026 year average in the same analysis (37.3 ct; 9.24 ct grid, 6.66 ct taxes and levies without VAT) gives the same 18.9 ct. About 2 ct for the supplier's margin makes 21 ct.
 - **Austria, 14 ct/kWh (as of 2026):** net 9.40 ct average grid charge (E-Control, press release of 18 Dec 2025, households, grid level 7 not metered, 3,500 kWh/year) + 0.10 ct electricity levy for households in 2026 (Elektrizitätsabgabegesetz, amended Dec 2025; 1.5 ct before and, unless extended, again from 2027) + 0.74 ct renewables levy (Erneuerbaren-Förderbeitragsverordnung 2025, BGBl. II Nr. 419/2024) + 1.50 ct supplier margin of an hourly tariff (aWATTar HOURLY), all plus 20 % VAT. Grid charges differ by area, from 6.93 ct (Vorarlberg) to 19.67 ct (Kleinwalsertal) net in the same E-Control table: adjust the markup to your area.
 
 This is an estimate based on typical values, not an offer and not advice.
