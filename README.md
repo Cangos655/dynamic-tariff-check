@@ -20,7 +20,7 @@ Already filled in, change them if you like:
 |---|---|---|
 | Country | from your Home Assistant settings | Sets the day-ahead price zone and the VAT |
 | Dynamic tariff markup | DE 18.9 ct/kWh, AT 14 ct/kWh | What a dynamic tariff costs per kWh on top of the spot price: grid fees and levies (plus the supplier's per-kWh charge, if it has one), incl. VAT. A typical value, check offers and your grid area (see below) |
-| Extra base fee | 6 €/month | How much higher the dynamic tariff's base fee is than yours. Dynamic suppliers usually take their margin here, as a monthly fee |
+| Base fee difference | 6 €/month | The dynamic tariff's base fee minus yours. Dynamic suppliers usually take their margin here, as a monthly fee. Negative if the dynamic tariff's base fee is lower than yours |
 
 **Already on a dynamic tariff?** Enter the fixed price of an offer you are considering in the energy price field. The card then shows an estimate of what the dynamic tariff cost you and what that offer would have cost.
 
@@ -49,7 +49,7 @@ It shows a clear verdict, the difference in euros, both totals, today's dynamic 
 - Period: the current calendar month and the 11 before it (12 months, like the bars of the card), or from the first hourly long-term statistics of the grid import if they start later. Updated every 6 hours.
 - Fixed: grid import of the hour × your energy price.
 - Dynamic: grid import of the hour × (spot price of the hour × (1 + VAT) + markup). Since October 2025 the spot market trades quarter hours: the hour uses the mean of its four quarter-hour prices.
-- The extra base fee is added per month, pro rata for months only partly covered.
+- The base fee difference is added per month (subtracted if negative), pro rata for months only partly covered.
 - Only grid import counts. Solar self-consumption, battery and feed-in are not part of the comparison.
 - Behaviour stays as it was: the check does not simulate shifting consumption into cheap hours.
 
@@ -57,7 +57,7 @@ Spot prices: [Energy-Charts](https://www.energy-charts.info/) (Fraunhofer ISE), 
 
 ### Where the default markup comes from
 
-- **Germany, 18.9 ct/kWh (as of October 2026):** BDEW-Strompreisanalyse Oktober 2026, households with 3,500 kWh/year. On the reference date 1 Oct 2026 (new-customer tariffs) the average price is 38.9 ct: 9.2 ct grid charge and 12.9 ct taxes and levies incl. 6.2 ct VAT. Grid charge plus taxes and levies without VAT, plus 19 % VAT: (9.2 + 6.7) × 1.19 = 18.9 ct. The 2026 year average in the same analysis (37.3 ct; 9.24 ct grid, 6.66 ct taxes and levies without VAT) gives the same 18.9 ct. German dynamic suppliers (e.g. Tibber) take their margin as a monthly fee, which the extra base fee covers, so no margin is added per kWh.
+- **Germany, 18.9 ct/kWh (as of October 2026):** BDEW-Strompreisanalyse Oktober 2026, households with 3,500 kWh/year. On the reference date 1 Oct 2026 (new-customer tariffs) the average price is 38.9 ct: 9.2 ct grid charge and 12.9 ct taxes and levies incl. 6.2 ct VAT. Grid charge plus taxes and levies without VAT, plus 19 % VAT: (9.2 + 6.7) × 1.19 = 18.9 ct. The 2026 year average in the same analysis (37.3 ct; 9.24 ct grid, 6.66 ct taxes and levies without VAT) gives the same 18.9 ct. German dynamic suppliers (e.g. Tibber) take their margin as a monthly fee, which the base fee difference covers, so no margin is added per kWh.
 - **Austria, 14 ct/kWh (as of 2026):** net 9.40 ct average grid charge (E-Control, press release of 18 Dec 2025, households, grid level 7 not metered, 3,500 kWh/year) + 0.10 ct electricity levy for households in 2026 (Elektrizitätsabgabegesetz, amended Dec 2025; 1.5 ct before and, unless extended, again from 2027) + 0.74 ct renewables levy (Erneuerbaren-Förderbeitragsverordnung 2025, BGBl. II Nr. 419/2024) + 1.50 ct supplier charge per kWh of an hourly tariff (aWATTar HOURLY, which charges this per kWh in addition to its monthly fee), all plus 20 % VAT. Grid charges differ by area, from 6.93 ct (Vorarlberg) to 19.67 ct (Kleinwalsertal) net in the same E-Control table: adjust the markup to your area.
 
 This is an estimate based on typical values, not an offer and not advice.

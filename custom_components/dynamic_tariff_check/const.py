@@ -5,7 +5,7 @@ DOMAIN = "dynamic_tariff_check"
 CONF_PRICE = "price"  # own fixed energy price, ct/kWh incl. VAT
 CONF_COUNTRY = "country"
 CONF_MARKUP = "markup"  # dynamic tariff: ct/kWh on top of the spot price, incl. VAT
-CONF_EXTRA_FEE = "extra_fee"  # dynamic tariff: extra base fee, currency/month
+CONF_EXTRA_FEE = "extra_fee"  # base fee difference (dynamic minus current), currency/month, may be negative
 CONF_GRID_ENTITY = "grid_entity"  # only when the energy dashboard has no grid source
 
 # Default markup of a dynamic tariff: everything per kWh on top of the spot

@@ -112,6 +112,19 @@ class CompareTest(unittest.TestCase):
         self.assertAlmostEqual(r.months[0].extra_fee, 6.0 * (1 / 24) / 31)
         self.assertAlmostEqual(r.months[1].extra_fee, 3.0)
 
+    def test_negative_base_fee_difference(self):
+        # dynamic base fee 4 EUR/month lower than the current one
+        start = ts(2026, 11, 1, 0)
+        end = ts(2026, 12, 1, 0)
+        hours = range(start, end, 3600)
+        kwh = {h: 0.5 for h in hours}
+        spot = {h: 0.10 for h in hours}
+        r = calc.compare(kwh, spot, 0.30, 0.21, 0.19, -4.0, BERLIN, end)
+        m = r.months[0]
+        self.assertAlmostEqual(m.extra_fee, -4.0)
+        self.assertAlmostEqual(m.total_dynamic, 360 * 0.329 - 4.0)
+        self.assertAlmostEqual(r.savings, 108.0 - 360 * 0.329 + 4.0)
+
     def test_missing_spot_hours_left_out_of_both(self):
         a = ts(2026, 11, 1, 0)
         r = calc.compare({a: 1.0, a + 3600: 2.0}, {a: 0.1}, 0.3, 0.2, 0.0, 0.0, BERLIN, a + 7200)

@@ -8,13 +8,13 @@
           "price": "Dein Arbeitspreis",
           "country": "Land",
           "markup": "Aufschlag dynamischer Tarif",
-          "extra_fee": "Mehr-Grundgebühr dynamischer Tarif pro Monat"
+          "extra_fee": "Unterschied Grundgebühr pro Monat"
         },
         "data_description": {
           "price": "Steht auf deiner Stromrechnung, in ct/kWh inklusive MwSt. In Österreich: Energiepreis plus Netzentgelte und Abgaben je kWh.",
           "country": "Bestimmt die Börsenpreis-Zone und die MwSt.",
           "markup": "Was ein dynamischer Tarif zusätzlich zum Börsenpreis kostet: Netzentgelte, Abgaben, Anbieter-Aufschlag, inklusive MwSt. Vorgabe ist ein Richtwert.",
-          "extra_fee": "Wie viel die Grundgebühr des dynamischen Tarifs über deiner jetzigen liegt."
+          "extra_fee": "Grundgebühr des dynamischen Tarifs minus deine jetzige. Negativ, wenn der dynamische Tarif die günstigere Grundgebühr hat."
         }
       },
       "grid": {
@@ -40,14 +40,14 @@
           "price": "Dein Arbeitspreis",
           "country": "Land",
           "markup": "Aufschlag dynamischer Tarif",
-          "extra_fee": "Mehr-Grundgebühr dynamischer Tarif pro Monat",
+          "extra_fee": "Unterschied Grundgebühr pro Monat",
           "grid_entity": "Stromzähler Netzbezug"
         },
         "data_description": {
           "price": "Steht auf deiner Stromrechnung, in ct/kWh inklusive MwSt. In Österreich: Energiepreis plus Netzentgelte und Abgaben je kWh.",
           "country": "Bestimmt die Börsenpreis-Zone und die MwSt.",
           "markup": "Was ein dynamischer Tarif zusätzlich zum Börsenpreis kostet: Netzentgelte, Abgaben, Anbieter-Aufschlag, inklusive MwSt. Vorgabe ist ein Richtwert.",
-          "extra_fee": "Wie viel die Grundgebühr des dynamischen Tarifs über deiner jetzigen liegt.",
+          "extra_fee": "Grundgebühr des dynamischen Tarifs minus deine jetzige. Negativ, wenn der dynamische Tarif die günstigere Grundgebühr hat.",
           "grid_entity": "Ein Zähler in kWh, der den Strom aus dem Netz zählt. Leer lassen, um den Netzbezug aus dem Energie-Dashboard zu nehmen."
         },
         "description": "Börsenpreise: Energy-Charts (Fraunhofer ISE), Daten von Bundesnetzagentur | SMARD.de, CC BY 4.0."

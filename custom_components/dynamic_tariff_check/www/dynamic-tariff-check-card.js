@@ -41,7 +41,7 @@ const TEXT = {
     month_saved: (v) => `dynamic ${v} cheaper`,
     month_more: (v) => `dynamic ${v} more expensive`,
     assumptions: (markup, fee, vat) =>
-      `Assumed dynamic tariff: spot price + ${vat} VAT + ${markup}, base fee +${fee}/month. Grid import only.`,
+      `Assumed dynamic tariff: spot price + ${vat} VAT + ${markup}, base fee ${fee}/month. Grid import only.`,
     change: "Change assumptions",
     disclaimer: "Estimate based on typical values, not tariff advice.",
     sources: (country) =>
@@ -99,7 +99,7 @@ const TEXT = {
     month_saved: (v) => `dynamisch ${v} günstiger`,
     month_more: (v) => `dynamisch ${v} teurer`,
     assumptions: (markup, fee, vat) =>
-      `Angenommener dynamischer Tarif: Börsenpreis + ${vat} MwSt. + ${markup}, Grundgebühr +${fee}/Monat. Nur Netzbezug.`,
+      `Angenommener dynamischer Tarif: Börsenpreis + ${vat} MwSt. + ${markup}, Grundgebühr ${fee}/Monat. Nur Netzbezug.`,
     change: "Annahmen ändern",
     disclaimer: "Schätzung mit typischen Werten, keine Tarifberatung.",
     sources: (country) =>
@@ -195,6 +195,11 @@ class DynamicTariffCheckCard extends HTMLElement {
       (id) => entities[id].platform === "dynamic_tariff_check"
         && entities[id].translation_key === "savings_total" && states[id]
     ) || null;
+  }
+
+  _signedMoney(value, currency) {
+    // base fee difference: "+6,00 €" or "−3,00 €" (negative = dynamic is cheaper)
+    return `${value < 0 ? "\u2212" : "+"}${this._money(Math.abs(value), currency)}`;
   }
 
   _money(value, currency, digits) {
@@ -366,7 +371,7 @@ class DynamicTariffCheckCard extends HTMLElement {
       </div>
       ${missing}
       <div class="foot">
-        <p>${this._esc(t.assumptions(this._ct(a.markup || 0), this._money(a.extra_fee || 0, cur), vat))}</p>
+        <p>${this._esc(t.assumptions(this._ct(a.markup || 0), this._signedMoney(a.extra_fee || 0, cur), vat))}</p>
         <p>${this._esc(t.disclaimer)} ${this._esc(t.sources(a.country))}</p>
         <div class="links">
           <a href="${SETUP_LINK}" data-nav="${SETUP_LINK}">${this._esc(t.change)}</a>

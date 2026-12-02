@@ -52,7 +52,7 @@ def _schema(hass: HomeAssistant, values: dict, with_grid: bool) -> vol.Schema:
         vol.Required(CONF_MARKUP, default=values.get(CONF_MARKUP, COUNTRIES[country]["markup"])): _ct_selector(),
         vol.Required(CONF_EXTRA_FEE, default=values.get(CONF_EXTRA_FEE, DEFAULT_EXTRA_FEE)): selector.NumberSelector(
             selector.NumberSelectorConfig(
-                min=0, max=100, step=0.01, unit_of_measurement=currency,
+                min=-100, max=100, step=0.01, unit_of_measurement=currency,
                 mode=selector.NumberSelectorMode.BOX,
             )
         ),
