@@ -51,7 +51,7 @@ async def test_flow_one_field(recorder_mock, enable_custom_integrations, hass: H
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
     assert result["type"] is FlowResultType.FORM
     schema = {str(k): k for k in result["data_schema"].schema}
-    assert schema[CONF_COUNTRY].default() == "AT"
+    assert schema[CONF_COUNTRY].default() == "at"
     assert schema[CONF_MARKUP].default() == 14.0
     assert schema[CONF_EXTRA_FEE].default() == 6.0
 
@@ -59,10 +59,11 @@ async def test_flow_one_field(recorder_mock, enable_custom_integrations, hass: H
         "custom_components.dynamic_tariff_check.async_setup_entry", return_value=True
     ):
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {CONF_PRICE: 31.5, CONF_COUNTRY: "AT", CONF_MARKUP: 14.0, CONF_EXTRA_FEE: 6.0}
+            result["flow_id"], {CONF_PRICE: 31.5, CONF_COUNTRY: "at", CONF_MARKUP: 14.0, CONF_EXTRA_FEE: 6.0}
         )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"][CONF_PRICE] == 31.5
+    assert result["data"][CONF_COUNTRY] == "AT"  # entries keep upper case
     assert CONF_GRID_ENTITY not in result["data"]
 
     again = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
@@ -87,11 +88,11 @@ async def test_flow_without_dashboard_grid_asks_for_meter(recorder_mock, enable_
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
     with patch(FLOW, return_value=[]):
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {CONF_PRICE: 0, CONF_COUNTRY: "DE", CONF_MARKUP: 21.0, CONF_EXTRA_FEE: 6.0}
+            result["flow_id"], {CONF_PRICE: 0, CONF_COUNTRY: "de", CONF_MARKUP: 21.0, CONF_EXTRA_FEE: 6.0}
         )
         assert result["errors"] == {CONF_PRICE: "price_required"}
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {CONF_PRICE: 30, CONF_COUNTRY: "DE", CONF_MARKUP: 21.0, CONF_EXTRA_FEE: 6.0}
+            result["flow_id"], {CONF_PRICE: 30, CONF_COUNTRY: "de", CONF_MARKUP: 21.0, CONF_EXTRA_FEE: 6.0}
         )
     assert result["step_id"] == "grid"
     with patch("custom_components.dynamic_tariff_check.async_setup_entry", return_value=True):
@@ -310,7 +311,7 @@ async def test_flow_markup_follows_country(recorder_mock, enable_custom_integrat
         "custom_components.dynamic_tariff_check.async_setup_entry", return_value=True
     ):
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {CONF_PRICE: 30, CONF_COUNTRY: "AT", CONF_MARKUP: 18.9, CONF_EXTRA_FEE: 6.0}
+            result["flow_id"], {CONF_PRICE: 30, CONF_COUNTRY: "at", CONF_MARKUP: 18.9, CONF_EXTRA_FEE: 6.0}
         )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"][CONF_MARKUP] == 14.0
@@ -323,7 +324,7 @@ async def test_flow_typed_markup_stays(recorder_mock, enable_custom_integrations
         "custom_components.dynamic_tariff_check.async_setup_entry", return_value=True
     ):
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {CONF_PRICE: 30, CONF_COUNTRY: "AT", CONF_MARKUP: 16.5, CONF_EXTRA_FEE: 6.0}
+            result["flow_id"], {CONF_PRICE: 30, CONF_COUNTRY: "at", CONF_MARKUP: 16.5, CONF_EXTRA_FEE: 6.0}
         )
     assert result["data"][CONF_MARKUP] == 16.5
 
@@ -332,7 +333,7 @@ async def test_flow_error_form_shows_markup_of_new_country(recorder_mock, enable
     hass.config.country = "DE"
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_PRICE: 0, CONF_COUNTRY: "AT", CONF_MARKUP: 18.9, CONF_EXTRA_FEE: 6.0}
+        result["flow_id"], {CONF_PRICE: 0, CONF_COUNTRY: "at", CONF_MARKUP: 18.9, CONF_EXTRA_FEE: 6.0}
     )
     assert result["errors"] == {CONF_PRICE: "price_required"}
     schema = {str(k): k for k in result["data_schema"].schema}
@@ -342,7 +343,7 @@ async def test_flow_error_form_shows_markup_of_new_country(recorder_mock, enable
         "custom_components.dynamic_tariff_check.async_setup_entry", return_value=True
     ):
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {CONF_PRICE: 30, CONF_COUNTRY: "DE", CONF_MARKUP: 14.0, CONF_EXTRA_FEE: 6.0}
+            result["flow_id"], {CONF_PRICE: 30, CONF_COUNTRY: "de", CONF_MARKUP: 14.0, CONF_EXTRA_FEE: 6.0}
         )
     assert result["data"][CONF_MARKUP] == 18.9
 
@@ -355,17 +356,20 @@ async def test_options_markup_follows_country(recorder_mock, enable_custom_integ
     entry.add_to_hass(hass)
     with patch("custom_components.dynamic_tariff_check.async_setup_entry", return_value=True):
         result = await hass.config_entries.options.async_init(entry.entry_id)
+        schema = {str(k): k for k in result["data_schema"].schema}
+        assert schema[CONF_COUNTRY].default() == "de"  # stored "DE" shows as the option "de"
         result = await hass.config_entries.options.async_configure(
-            result["flow_id"], {CONF_PRICE: 30.0, CONF_COUNTRY: "AT", CONF_MARKUP: 18.9, CONF_EXTRA_FEE: 6.0}
+            result["flow_id"], {CONF_PRICE: 30.0, CONF_COUNTRY: "at", CONF_MARKUP: 18.9, CONF_EXTRA_FEE: 6.0}
         )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"][CONF_MARKUP] == 14.0
+    assert result["data"][CONF_COUNTRY] == "AT"
 
     # a markup of one's own stays when the country changes
     with patch("custom_components.dynamic_tariff_check.async_setup_entry", return_value=True):
         result = await hass.config_entries.options.async_init(entry.entry_id)
         result = await hass.config_entries.options.async_configure(
-            result["flow_id"], {CONF_PRICE: 30.0, CONF_COUNTRY: "DE", CONF_MARKUP: 12.0, CONF_EXTRA_FEE: 6.0}
+            result["flow_id"], {CONF_PRICE: 30.0, CONF_COUNTRY: "de", CONF_MARKUP: 12.0, CONF_EXTRA_FEE: 6.0}
         )
     assert result["data"][CONF_MARKUP] == 12.0
 

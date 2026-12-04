@@ -254,7 +254,7 @@ class TariffCoordinator(DataUpdateCoordinator[TariffData]):
 
     async def _async_update_data(self) -> TariffData:
         settings = self.settings
-        country = settings.get(CONF_COUNTRY, DEFAULT_COUNTRY)
+        country = str(settings.get(CONF_COUNTRY) or DEFAULT_COUNTRY).upper()
         info = COUNTRIES.get(country, COUNTRIES[DEFAULT_COUNTRY])
         fixed_price = float(settings[CONF_PRICE]) / 100
         markup = float(settings.get(CONF_MARKUP, info["markup"])) / 100

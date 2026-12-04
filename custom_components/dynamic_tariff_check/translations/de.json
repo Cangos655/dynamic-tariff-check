@@ -61,8 +61,8 @@
   "selector": {
     "country": {
       "options": {
-        "DE": "Deutschland",
-        "AT": "Österreich"
+        "de": "Deutschland",
+        "at": "Österreich"
       }
     }
   },

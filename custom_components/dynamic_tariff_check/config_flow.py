@@ -38,14 +38,23 @@ def _ct_selector() -> selector.NumberSelector:
     )
 
 
+def _upper_country(user_input: dict) -> dict:
+    """The form uses lower-case option values (translation keys); entries keep "DE"/"AT"."""
+    if isinstance(user_input.get(CONF_COUNTRY), str):
+        return {**user_input, CONF_COUNTRY: user_input[CONF_COUNTRY].upper()}
+    return user_input
+
+
 def _schema(hass: HomeAssistant, values: dict, with_grid: bool) -> vol.Schema:
-    country = values.get(CONF_COUNTRY) or _default_country(hass)
+    country = str(values.get(CONF_COUNTRY) or _default_country(hass)).upper()
+    if country not in COUNTRIES:
+        country = _default_country(hass)
     currency = hass.config.currency or "EUR"
     fields: dict = {
         vol.Required(CONF_PRICE, **({"default": values[CONF_PRICE]} if CONF_PRICE in values else {})): _ct_selector(),
-        vol.Required(CONF_COUNTRY, default=country): selector.SelectSelector(
+        vol.Required(CONF_COUNTRY, default=country.lower()): selector.SelectSelector(
             selector.SelectSelectorConfig(
-                options=list(COUNTRIES), translation_key="country",
+                options=[c.lower() for c in COUNTRIES], translation_key="country",
                 mode=selector.SelectSelectorMode.DROPDOWN,
             )
         ),
@@ -114,7 +123,9 @@ class DynamicTariffCheckConfigFlow(ConfigFlow, domain=DOMAIN):
 
         errors: dict[str, str] = {}
         if user_input is not None:
-            user_input = _follow_country(user_input, self._shown_country or _default_country(self.hass))
+            user_input = _follow_country(
+                _upper_country(user_input), self._shown_country or _default_country(self.hass)
+            )
             errors = _check_price(user_input)
             if not errors:
                 self._data = dict(user_input)
@@ -151,6 +162,7 @@ class DynamicTariffCheckOptionsFlow(OptionsFlow):
         errors: dict[str, str] = {}
         current = {**self.config_entry.data, **self.config_entry.options}
         if user_input is not None:
+            user_input = _upper_country(user_input)
             shown = self._shown_country or current.get(CONF_COUNTRY) or _default_country(self.hass)
             user_input = _follow_country(user_input, shown)
             errors = _check_price(user_input)
