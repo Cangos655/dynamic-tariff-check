@@ -4,6 +4,8 @@ Would a dynamic electricity tariff have paid off for you? Dynamic Tariff Check t
 
 Works in Germany and Austria (day-ahead zones DE-LU and AT). English and German.
 
+**Deutsch:** [Anleitung auf Deutsch weiter unten](#deutsch).
+
 ![The Dynamic Tariff Check card in light and dark mode](docs/card-light-dark.webp)
 
 *Example values, not real data.*
@@ -37,8 +39,6 @@ Already filled in, change them if you like:
 | Base fee difference | 6 €/month | The dynamic tariff's base fee minus yours. Dynamic suppliers usually take their margin here, as a monthly fee. Negative if the dynamic tariff's base fee is lower than yours |
 
 **Already on a dynamic tariff?** Enter the fixed price of an offer you are considering in the energy price field. The card then shows an estimate of what the dynamic tariff cost you and what that offer would have cost.
-
-> **Auf Deutsch:** Du hast schon einen dynamischen Tarif? Trag ins Feld den Festpreis eines Angebots ein. Die Karte zeigt dann geschätzt, was dich dynamisch gekostet hat und was das Angebot gekostet hätte.
 
 The grid import comes from the energy dashboard (**Settings → Dashboards → Energy → Electricity grid**). If no grid import is set there, the setup asks for a kWh meter. All settings can be changed later under **Configure**.
 
@@ -79,6 +79,68 @@ Spot prices: [Energy-Charts](https://www.energy-charts.info/) (Fraunhofer ISE), 
 
 This is an estimate based on typical values, not an offer and not advice.
 
+## Deutsch
+
+Hätte sich ein dynamischer Stromtarif für dich gelohnt? Dynamic Tariff Check nimmt deinen echten Netzbezug aus dem Energie-Dashboard von Home Assistant. Jede Stunde wird einmal mit deinem festen Tarif und einmal mit einem dynamischen Tarif berechnet. Du siehst den Unterschied gesamt und für jeden Monat.
+
+Für Deutschland und Österreich (Börsenpreis-Zonen DE-LU und AT). Die Oberfläche gibt es auf Deutsch und Englisch.
+
+### Schnellstart
+
+1. In HACS dieses Repository als benutzerdefiniertes Repository hinzufügen (Typ: Integration) und **Dynamic Tariff Check** installieren.
+2. Home Assistant neu starten.
+3. **Einstellungen → Geräte & Dienste → Integration hinzufügen → Dynamic Tariff Check.**
+4. Deinen Arbeitspreis von der Stromrechnung eintragen (ct/kWh inkl. MwSt.). Alles andere ist schon ausgefüllt.
+5. Die Karte auf ein Dashboard legen: **Dashboard bearbeiten → Karte hinzufügen → Dynamic Tariff Check.**
+
+### Einrichtung
+
+Nur ein Feld musst du ausfüllen: **deinen Arbeitspreis** in ct/kWh inklusive MwSt., so wie er auf der Stromrechnung steht. In Österreich stehen Energiepreis und Netzentgelte getrennt auf der Rechnung. Trag beides zusammen je kWh ein (Energiepreis + Netzentgelte + Abgaben, inkl. MwSt.), weil auch der Aufschlag unten das Netz enthält.
+
+Schon ausgefüllt, du kannst die Werte ändern:
+
+| Feld | Vorgabe | Bedeutung |
+|---|---|---|
+| Land | aus den Einstellungen von Home Assistant | Bestimmt die Börsenpreis-Zone und die MwSt. |
+| Aufschlag dynamischer Tarif | DE 18,9 ct/kWh, AT 14 ct/kWh | Was ein dynamischer Tarif je kWh zusätzlich zum Börsenpreis kostet: Netzentgelte und Abgaben (plus ein Arbeitspreis-Aufschlag des Anbieters, falls er einen hat), inkl. MwSt. Ein Richtwert, vergleiche mit Angeboten und deinem Netzgebiet |
+| Unterschied Grundgebühr pro Monat | 6 €/Monat | Grundgebühr des dynamischen Tarifs minus deine jetzige. Dynamische Anbieter nehmen ihre Marge meist hier, als Monatsgebühr. Negativ, wenn der dynamische Tarif die günstigere Grundgebühr hat |
+
+**Du hast schon einen dynamischen Tarif?** Trag ins Feld Arbeitspreis den Festpreis eines Angebots ein, das du dir überlegst. Die Karte zeigt dann geschätzt, was dich der dynamische Tarif gekostet hat und was das Angebot gekostet hätte.
+
+Den Netzbezug liest die Integration aus dem Energie-Dashboard (**Einstellungen → Dashboards → Energie → Stromnetz**). Ist dort kein Netzbezug eingetragen, fragt die Einrichtung nach einem kWh-Zähler. Alles lässt sich später unter **Konfigurieren** ändern.
+
+### Karte
+
+Die Karte kommt mit der Integration und findet sie von selbst. Sie zeigt ein klares Urteil, den Unterschied in Euro und beide Summen. Dazu kommen der dynamische Preis jeder Stunde von heute (und morgen, sobald die Börse ihn kennt) im Vergleich zu deinem festen Preis, ein Balkenpaar je Monat (fest und dynamisch) und die Annahmen der Rechnung.
+
+### Sensoren
+
+| Sensor | |
+|---|---|
+| Ersparnis dynamisch gesamt | Positiv: Der dynamische Tarif wäre günstiger gewesen. Enthält die Monate als Attribute |
+| Kosten fest gesamt / Kosten dynamisch gesamt | Über den ganzen ausgewerteten Zeitraum |
+| … dieser Monat / … letzter Monat | Dasselbe je Kalendermonat |
+| Durchschnittspreis dynamisch | ct/kWh, die du im Schnitt gezahlt hättest, gewichtet nach deinem Verbrauch |
+| Ausgewertete Tage | Länge des Zeitraums |
+
+### Rechnung
+
+- Zeitraum: der laufende Kalendermonat und die 11 davor (12 Monate, wie die Balken der Karte). Fangen die stündlichen Langzeitstatistiken des Netzbezugs später an, gilt ihr Beginn. Neu gerechnet wird alle 6 Stunden.
+- Fest: Netzbezug der Stunde × dein Arbeitspreis.
+- Dynamisch: Netzbezug der Stunde × (Börsenpreis der Stunde × (1 + MwSt.) + Aufschlag). Seit Oktober 2025 handelt die Börse Viertelstunden, für die Stunde zählt der Mittelwert ihrer vier Viertelstunden-Preise.
+- Der Unterschied bei der Grundgebühr kommt je Monat dazu (oder wird abgezogen, wenn er negativ ist), anteilig für angefangene Monate.
+- Stunden ohne Börsenpreis zählen für keinen der beiden Tarife. Die Karte zeigt dann, wie viele kWh fehlen. Die fehlenden Preise werden später noch einmal abgefragt.
+- Es zählt nur der Netzbezug. Eigenverbrauch aus Solarstrom, Batterie und Einspeisung gehören nicht zum Vergleich.
+- Dein Verhalten bleibt, wie es war: Der Check rechnet nicht durch, was es bringt, Verbrauch in günstige Stunden zu verschieben.
+
+Börsenpreise: [Energy-Charts](https://www.energy-charts.info/) (Fraunhofer ISE), Daten von Bundesnetzagentur | SMARD.de, Lizenz [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Sie werden beim Start einmal für den ganzen Zeitraum geladen, danach nur noch für neue Stunden, und lokal gespeichert. Woher die Vorgaben für den Aufschlag kommen, steht oben unter [Where the default markup comes from](#where-the-default-markup-comes-from) (BDEW-Strompreisanalyse für Deutschland, E-Control für Österreich).
+
+Eine Schätzung mit typischen Werten, kein Angebot und keine Beratung.
+
+Mehr zur Frage, ob sich ein dynamischer Stromtarif lohnt: [Ratgeber auf SmartLifeNow](https://smartlifenow.de/ratgeber/dynamischer-stromtarif-lohnt-sich/).
+
 ## Support
 
 Dynamic Tariff Check is free and stays free. If it is useful to you and you would like to support the project, I'd appreciate a coffee: [paypal.me/itrend24](https://www.paypal.me/itrend24)
+
+**Auf Deutsch:** Dynamic Tariff Check ist kostenlos und bleibt es. Wenn es dir hilft, freue ich mich über einen Kaffee: [paypal.me/itrend24](https://www.paypal.me/itrend24)
