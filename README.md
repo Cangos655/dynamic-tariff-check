@@ -4,6 +4,18 @@ Would a dynamic electricity tariff have paid off for you? Dynamic Tariff Check t
 
 Works in Germany and Austria (day-ahead zones DE-LU and AT). English and German.
 
+![The Dynamic Tariff Check card in light and dark mode](docs/card-light-dark.webp)
+
+*Example values, not real data.*
+
+## Quick start
+
+1. Add this repository to HACS as a custom repository (type: Integration) and install **Dynamic Tariff Check**.
+2. Restart Home Assistant.
+3. **Settings → Devices & services → Add integration → Dynamic Tariff Check.**
+4. Enter your energy price from your electricity bill (ct/kWh incl. VAT). Everything else is filled in already.
+5. Add the card to a dashboard: **Edit dashboard → Add card → Dynamic Tariff Check.**
+
 ## Installation
 
 1. In HACS, add this repository as a custom repository (type: Integration).
@@ -12,7 +24,9 @@ Works in Germany and Austria (day-ahead zones DE-LU and AT). English and German.
 
 ## Setup
 
-One field is required: **your energy price** in ct/kWh including VAT, as it is on your electricity bill. In Austria the bill shows the energy price and the grid charges separately: enter both together per kWh (energy price + grid charges + levies, incl. VAT), because the markup below includes the grid as well.
+<img src="docs/setup.webp" alt="Setup dialog: only the energy price needs to be entered" width="432">
+
+One field needs your input: **your energy price** in ct/kWh including VAT, as it is on your electricity bill. In Austria the bill shows the energy price and the grid charges separately: enter both together per kWh (energy price + grid charges + levies, incl. VAT), because the markup below includes the grid as well.
 
 Already filled in, change them if you like:
 
@@ -31,6 +45,8 @@ The grid import comes from the energy dashboard (**Settings → Dashboards → E
 ## Card
 
 The card is installed with the integration. Add it to a dashboard: **Edit dashboard → Add card → Dynamic Tariff Check**. It finds the integration on its own.
+
+<img src="docs/result-months.webp" alt="Result with the verdict, both totals and one bar pair per month" width="366">
 
 It shows a clear verdict, the difference in euros, both totals, today's dynamic price per hour against your fixed price, a bar per month (fixed vs. dynamic) and the assumptions used. The spot price source is named in the setup dialog, in the small print of the card and below.
 
