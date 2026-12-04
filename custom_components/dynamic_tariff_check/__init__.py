@@ -14,9 +14,10 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.event import async_track_time_change
+from homeassistant.helpers.storage import Store
 from homeassistant.loader import async_get_integration
 
-from .const import CARD_FILENAME, CARD_URL_PATH, DOMAIN
+from .const import CARD_FILENAME, CARD_URL_PATH, DOMAIN, PRICE_STORE_KEY, STORAGE_VERSION
 from .coordinator import TariffCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -115,5 +116,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Remove the dashboard resource when the integration is deleted."""
+    """Remove the dashboard resource and the cached prices when deleted."""
     await _async_sync_lovelace_resource(hass, None)
+    await Store(hass, STORAGE_VERSION, PRICE_STORE_KEY).async_remove()

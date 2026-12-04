@@ -152,7 +152,7 @@ class DynamicTariffCheckCard extends HTMLElement {
   setConfig(config) {
     this._config = { ...config };
     this._month = null;
-    this._hour = null; // tapped hour of the day curve, null = current hour
+    this._hour = null; // start (Unix s) of the tapped hour of the day curve, null = current hour
     this._tomorrow = false; // day curve shows tomorrow
     this._sig = null;
     this._render(true);
@@ -253,7 +253,7 @@ class DynamicTariffCheckCard extends HTMLElement {
     const stateObj = entityId ? this._hass.states[entityId] : null;
     const sig = JSON.stringify([
       stateObj?.state, stateObj?.attributes?.calculated_at, stateObj?.attributes?.upcoming?.length, this._month, this._lang,
-      !!this._hass.themes?.darkMode, this._local(Date.now() / 1000).key,
+      !!this._hass.themes?.darkMode, Math.floor(Date.now() / 3600000),
     ]);
     if (!force && sig === this._sig) return;
     this._sig = sig;
@@ -318,8 +318,8 @@ class DynamicTariffCheckCard extends HTMLElement {
       <button type="button" class="col${i === idx ? " sel" : ""}" data-month="${this._esc(m.month)}"
         tabindex="-1" aria-hidden="true">
         <span class="pair">
-          <span class="b fixed" style="height:${Math.max(1, (m.fixed / top) * 100)}%"></span>
-          <span class="b dyn" style="height:${Math.max(1, (m.dynamic / top) * 100)}%"></span>
+          <span class="b fixed" style="height:${Math.max(1, ((m.fixed || 0) / top) * 100)}%"></span>
+          <span class="b dyn" style="height:${Math.max(1, ((m.dynamic || 0) / top) * 100)}%"></span>
         </span>
         <span class="mlabel">${this._esc(this._t.month_names[Number(m.month.slice(5)) - 1])}</span>
       </button>`).join("");
@@ -411,9 +411,11 @@ class DynamicTariffCheckCard extends HTMLElement {
 
   _day(a) {
     const t = this._t;
-    const now = this._local(Date.now() / 1000);
+    const nowTs = Date.now() / 1000;
+    const now = this._local(nowTs);
+    // keyed by the hour start: on the day the clocks go back, 02:00 comes twice
     const all = (Array.isArray(a.upcoming) ? a.upcoming : [])
-      .map((p) => ({ ...this._local(p.start), price: Number(p.price) }))
+      .map((p) => ({ ...this._local(p.start), start: Number(p.start), price: Number(p.price) }))
       .filter((p) => Number.isFinite(p.price));
     const todayHours = all.filter((p) => p.date === now.date);
     const next = all.find((p) => p.date > now.date)?.date;
@@ -436,17 +438,17 @@ class DynamicTariffCheckCard extends HTMLElement {
     const cheap = hours.filter((h) => h.price < fixed);
     const min = hours.reduce((m, h) => (h.price < m.price ? h : m));
     const max = hours.reduce((m, h) => (h.price > m.price ? h : m));
-    const cur = isToday ? hours.find((h) => h.hour === now.hour) : null;
-    if (this._hour && this._hour.date !== hours[0].date) this._hour = null;
-    const picked = this._hour ? hours.find((h) => h.hour === this._hour.hour) : null;
+    const cur = isToday ? hours.find((h) => h.start <= nowTs && nowTs < h.start + 3600) : null;
+    const picked = this._hour != null ? hours.find((h) => h.start === this._hour) || null : null;
+    if (!picked) this._hour = null;
     const two = (n) => String(n).padStart(2, "0");
     const bars = hours.map((h) => {
       const label = t.at_hour(two(h.hour), this._ct(h.price));
-      const sel = picked ? h.hour === picked.hour : cur && h.hour === cur.hour;
+      const sel = picked ? h === picked : h === cur;
       return `
-      <button type="button" class="hc${sel ? " sel" : ""}" data-hour="${h.hour}" data-date="${h.date}"
+      <button type="button" class="hc${sel ? " sel" : ""}" data-hour="${h.start}"
         aria-pressed="${sel ? "true" : "false"}" aria-label="${this._esc(label)}" title="${this._esc(label)}">
-        <span class="hb${h.price < fixed ? " low" : ""}${cur && h.hour === cur.hour ? " now" : ""}"
+        <span class="hb${h.price < fixed ? " low" : ""}${h === cur ? " now" : ""}"
           style="height:${Math.max(1, pct(h.price))}%"></span></button>`;
     }).join("");
     const head = picked
@@ -494,9 +496,10 @@ class DynamicTariffCheckCard extends HTMLElement {
     root.querySelectorAll("[data-hour]").forEach((el) =>
       el.addEventListener("click", (ev) => {
         const h = Number(el.dataset.hour);
-        const same = this._hour && this._hour.hour === h;
-        const isNow = !this._tomorrow && this._local(Date.now() / 1000).hour === h;
-        this._hour = same || isNow ? null : { hour: h, date: el.dataset.date };
+        const nowTs = Date.now() / 1000;
+        const same = this._hour === h;
+        const isNow = h <= nowTs && nowTs < h + 3600;
+        this._hour = same || isNow ? null : h;
         this._render(true);
         // keep the keyboard focus after the re-render; a tap shows no ring
         if (ev.detail === 0) root.querySelector(`[data-hour="${h}"]`)?.focus();

@@ -31,6 +31,7 @@ from .const import (
     DOMAIN,
     HISTORY_MONTHS,
     PRICE_API,
+    PRICE_STORE_KEY,
     STORAGE_VERSION,
     UPDATE_INTERVAL_HOURS,
 )
@@ -39,6 +40,9 @@ _LOGGER = logging.getLogger(__name__)
 
 CHUNK_DAYS = 366  # one request covers a whole year
 HOUR = 3600
+# Hours with grid import but no spot price (the API answered without them):
+# asked again in one request, at most this often per bidding zone.
+GAP_RETRY_HOURS = 24
 
 
 @dataclass
@@ -90,7 +94,7 @@ class TariffCoordinator(DataUpdateCoordinator[TariffData]):
             update_interval=timedelta(hours=UPDATE_INTERVAL_HOURS),
 
         )
-        self._store: Store = Store(hass, STORAGE_VERSION, f"{DOMAIN}.prices")
+        self._store: Store = Store(hass, STORAGE_VERSION, PRICE_STORE_KEY)
         self._cache: dict | None = None  # {bzn: {"from", "until", "prices": {hour: €/kWh}}}
 
     @property
@@ -117,8 +121,22 @@ class TariffCoordinator(DataUpdateCoordinator[TariffData]):
         # the API includes the end; keep the hours of this chunk only
         return {h: p for h, p in spot.items() if start <= h < end}
 
-    async def _async_spot(self, bzn: str, start: int, end: int) -> tuple[dict[int, float], bool]:
+    @staticmethod
+    def _loaded_until(prices: dict[int, float], have_from: int, have_until: int) -> int:
+        """The newer end counts as loaded only up to the last real price."""
+        last = max((h for h in prices if h < have_until), default=None)
+        return have_from if last is None else max(have_from, min(have_until, last + HOUR))
+
+    async def _async_spot(
+        self, bzn: str, start: int, end: int, needed: set[int] | frozenset[int] = frozenset()
+    ) -> tuple[dict[int, float], bool]:
         """Hourly spot prices for [start, end), from the cache plus new data.
+
+        The cached range only grows up to the last hour with a real price, so
+        an empty or short answer is asked again next time. Hours in `needed`
+        (hours with grid import) that still have no price inside the cached
+        range are asked again in one request, GAP_RETRY_HOURS after they were
+        first seen and then at most that often.
 
         Returns the prices and whether every fetch worked.
         """
@@ -127,6 +145,7 @@ class TariffCoordinator(DataUpdateCoordinator[TariffData]):
         entry = self._cache.get(bzn) or {}
         prices = {int(h): p for h, p in (entry.get("prices") or {}).items()}
         have_from, have_until = entry.get("from"), entry.get("until")
+        gap_try = entry.get("gap_try")
 
         ok = True
         try:
@@ -142,15 +161,31 @@ class TariffCoordinator(DataUpdateCoordinator[TariffData]):
                 chunk_end = min(have_until + CHUNK_DAYS * 86400, end)
                 prices.update(await self._fetch_chunk(bzn, have_until, chunk_end))
                 have_until = chunk_end
+            have_until = self._loaded_until(prices, have_from, have_until)
+            # hours with import but without a price inside the loaded range
+            gaps = [h for h in needed if have_from <= h < have_until and h not in prices]
+            now = dt_util.utcnow().timestamp()
+            if not gaps:
+                gap_try = None
+            elif gap_try is None:
+                gap_try = now  # first seen: the API may fill them later
+            elif now - gap_try >= GAP_RETRY_HOURS * HOUR:
+                gap_try = now
+                lo = min(gaps)
+                hi = min(max(gaps) + HOUR, lo + CHUNK_DAYS * 86400)
+                _LOGGER.debug("Asking again for %d hours without a price for %s", len(gaps), bzn)
+                prices.update(await self._fetch_chunk(bzn, lo, hi))
         except (aiohttp.ClientError, TimeoutError, ValueError) as err:
             _LOGGER.warning("Could not load day-ahead prices for %s: %s", bzn, err)
             ok = False
 
         have_from = max(have_from, start)  # drop what fell out of the window
+        have_until = self._loaded_until(prices, have_from, have_until)
         prices = {h: p for h, p in prices.items() if h >= have_from}
         self._cache[bzn] = {
             "from": have_from,
             "until": have_until,
+            "gap_try": gap_try,
             "prices": {str(h): p for h, p in prices.items()},
         }
         await self._store.async_save(self._cache)
@@ -161,9 +196,13 @@ class TariffCoordinator(DataUpdateCoordinator[TariffData]):
 
         A small request on every update; a failure only hides the day curve.
         """
-        start = int(dt_util.start_of_local_day().timestamp())
+        today = dt_util.start_of_local_day()
+        # up to midnight after tomorrow, local time: 47, 48 or 49 hours when
+        # the clocks change
+        end = dt_util.start_of_local_day(today + timedelta(hours=60))
+        start = int(today.timestamp())
         try:
-            spot = await self._fetch_chunk(bzn, start, start + 2 * 86400)
+            spot = await self._fetch_chunk(bzn, start, int(end.timestamp()))
         except (aiohttp.ClientError, TimeoutError, ValueError) as err:
             _LOGGER.debug("No day-ahead prices for today: %s", err)
             return []
@@ -233,7 +272,7 @@ class TariffCoordinator(DataUpdateCoordinator[TariffData]):
             start_ts = min(hourly)
         else:
             start_ts = int(end.timestamp())
-        spot, ok = await self._async_spot(info["bzn"], start_ts, int(end.timestamp()))
+        spot, ok = await self._async_spot(info["bzn"], start_ts, int(end.timestamp()), set(hourly))
         if hourly and not spot:
             raise UpdateFailed("Day-ahead prices could not be loaded")
 

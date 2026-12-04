@@ -29,7 +29,8 @@
       "price_required": "Bitte gib deinen Arbeitspreis ein."
     },
     "abort": {
-      "already_configured": "Dynamic Tariff Check ist schon eingerichtet."
+      "already_configured": "Dynamic Tariff Check ist schon eingerichtet.",
+      "single_instance_allowed": "Dynamic Tariff Check ist schon eingerichtet."
     }
   },
   "options": {

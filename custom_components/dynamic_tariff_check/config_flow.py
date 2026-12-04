@@ -69,6 +69,22 @@ def _grid_selector() -> selector.EntitySelector:
     )
 
 
+def _follow_country(user_input: dict, shown_country: str) -> dict:
+    """Markup of the new country when the country changed and the markup didn't.
+
+    The form shows the default markup of the country it was opened with. If
+    the user picks another country and leaves that markup as it is, the
+    default of the new country applies; a markup the user typed stays.
+    """
+    country = user_input.get(CONF_COUNTRY)
+    if country == shown_country or country not in COUNTRIES or shown_country not in COUNTRIES:
+        return user_input
+    markup = user_input.get(CONF_MARKUP)
+    if markup is None or float(markup) == COUNTRIES[shown_country]["markup"]:
+        return {**user_input, CONF_MARKUP: COUNTRIES[country]["markup"]}
+    return user_input
+
+
 def _check_price(user_input: dict) -> dict[str, str]:
     if float(user_input.get(CONF_PRICE) or 0) <= 0:
         return {CONF_PRICE: "price_required"}
@@ -82,6 +98,7 @@ class DynamicTariffCheckConfigFlow(ConfigFlow, domain=DOMAIN):
 
     def __init__(self) -> None:
         self._data: dict[str, Any] = {}
+        self._shown_country: str | None = None
 
     @staticmethod
     @callback
@@ -97,12 +114,14 @@ class DynamicTariffCheckConfigFlow(ConfigFlow, domain=DOMAIN):
 
         errors: dict[str, str] = {}
         if user_input is not None:
+            user_input = _follow_country(user_input, self._shown_country or _default_country(self.hass))
             errors = _check_price(user_input)
             if not errors:
                 self._data = dict(user_input)
                 if not await async_grid_ids(self.hass, self._data):
                     return await self.async_step_grid()
                 return self._create()
+        self._shown_country = (user_input or {}).get(CONF_COUNTRY) or _default_country(self.hass)
         return self.async_show_form(
             step_id="user",
             data_schema=_schema(self.hass, user_input or {}, with_grid=False),
@@ -126,16 +145,21 @@ class DynamicTariffCheckConfigFlow(ConfigFlow, domain=DOMAIN):
 class DynamicTariffCheckOptionsFlow(OptionsFlow):
     """Change price, markup, base fee or the meter."""
 
+    _shown_country: str | None = None  # country the form was last shown with
+
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         current = {**self.config_entry.data, **self.config_entry.options}
         if user_input is not None:
+            shown = self._shown_country or current.get(CONF_COUNTRY) or _default_country(self.hass)
+            user_input = _follow_country(user_input, shown)
             errors = _check_price(user_input)
             if not errors:
                 data = dict(user_input)
                 data.setdefault(CONF_GRID_ENTITY, None)
                 return self.async_create_entry(data=data)
             current.update(user_input)
+        self._shown_country = current.get(CONF_COUNTRY) or _default_country(self.hass)
         return self.async_show_form(
             step_id="init",
             data_schema=_schema(self.hass, current, with_grid=True),

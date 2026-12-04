@@ -50,6 +50,7 @@ It shows a clear verdict, the difference in euros, both totals, today's dynamic 
 - Fixed: grid import of the hour × your energy price.
 - Dynamic: grid import of the hour × (spot price of the hour × (1 + VAT) + markup). Since October 2025 the spot market trades quarter hours: the hour uses the mean of its four quarter-hour prices.
 - The base fee difference is added per month (subtracted if negative), pro rata for months only partly covered.
+- Hours without a spot price count for neither tariff. The card then shows how many kWh were left out, and the missing prices are asked for again later.
 - Only grid import counts. Solar self-consumption, battery and feed-in are not part of the comparison.
 - Behaviour stays as it was: the check does not simulate shifting consumption into cheap hours.
 

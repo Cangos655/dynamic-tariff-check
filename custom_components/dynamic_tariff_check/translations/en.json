@@ -29,7 +29,8 @@
       "price_required": "Please enter your energy price."
     },
     "abort": {
-      "already_configured": "Dynamic Tariff Check is already set up."
+      "already_configured": "Dynamic Tariff Check is already set up.",
+      "single_instance_allowed": "Dynamic Tariff Check is already set up."
     }
   },
   "options": {

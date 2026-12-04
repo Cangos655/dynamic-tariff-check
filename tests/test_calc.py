@@ -151,7 +151,7 @@ class PeriodStartTest(unittest.TestCase):
     def test_twelve_calendar_months(self):
         from zoneinfo import ZoneInfo
         from datetime import datetime as _dt
-        from custom_components.dynamic_tariff_check.calc import period_start
+        period_start = calc.period_start
 
         tz = ZoneInfo("Europe/Berlin")
         self.assertEqual(period_start(_dt(2026, 11, 30, 23, 5, tzinfo=tz), 12), _dt(2025, 12, 1, tzinfo=tz))

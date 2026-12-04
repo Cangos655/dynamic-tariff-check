@@ -58,6 +58,7 @@ VERDICT_MARGIN = 0.03
 PRICE_API = "https://api.energy-charts.info/price"
 PRICE_SOURCE = "Energy-Charts (Fraunhofer ISE), Bundesnetzagentur | SMARD.de, CC BY 4.0"
 STORAGE_VERSION = 1
+PRICE_STORE_KEY = f"{DOMAIN}.prices"  # cached spot prices in .storage
 
 CARD_URL_PATH = "/dynamic_tariff_check_card"
 CARD_FILENAME = "dynamic-tariff-check-card.js"
