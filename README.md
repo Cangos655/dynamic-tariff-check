@@ -6,13 +6,17 @@ Works in Germany and Austria (day-ahead zones DE-LU and AT). English and German.
 
 **Deutsch:** [Anleitung auf Deutsch weiter unten](#deutsch).
 
+[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5)](https://github.com/hacs/default)
+
+[![Open your Home Assistant instance and open this repository in the Marketplace / Repository im Marketplace deiner Home-Assistant-Instanz öffnen](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Cangos655&repository=dynamic-tariff-check&category=integration)
+
 ![The Dynamic Tariff Check card in light and dark mode](docs/card-light-dark.webp)
 
 *Example values, not real data.*
 
 ## Quick start
 
-1. Add this repository to HACS as a custom repository (type: Integration) and install **Dynamic Tariff Check**.
+1. Open **Settings → Marketplace** (Home Assistant 2026.11 or newer) or HACS (older versions), search for **Dynamic Tariff Check** and install it. Or use the button above.
 2. Restart Home Assistant.
 3. **Settings → Devices & services → Add integration → Dynamic Tariff Check.**
 4. Enter your energy price from your electricity bill (ct/kWh incl. VAT). Everything else is filled in already.
@@ -20,9 +24,19 @@ Works in Germany and Austria (day-ahead zones DE-LU and AT). English and German.
 
 ## Installation
 
-1. In HACS, add this repository as a custom repository (type: Integration).
-2. Install **Dynamic Tariff Check** and restart Home Assistant.
+**Home Assistant 2026.11 or newer: Marketplace**
+
+1. Open **Settings → Marketplace** and search for **Dynamic Tariff Check**, or use the button above.
+2. Install it and restart Home Assistant.
 3. Go to **Settings → Devices & services → Add integration → Dynamic Tariff Check**.
+
+**Older versions: HACS**
+
+1. Open HACS and search for **Dynamic Tariff Check**.
+2. Download it and restart Home Assistant.
+3. Go to **Settings → Devices & services → Add integration → Dynamic Tariff Check**.
+
+If you added this repository to HACS as a custom repository before, you can remove that entry now. The integration stays installed.
 
 ## Setup
 
@@ -87,11 +101,13 @@ Für Deutschland und Österreich (Börsenpreis-Zonen DE-LU und AT). Die Oberflä
 
 ### Schnellstart
 
-1. In HACS dieses Repository als benutzerdefiniertes Repository hinzufügen (Typ: Integration) und **Dynamic Tariff Check** installieren.
+1. **Einstellungen → Marketplace** öffnen (Home Assistant 2026.11 oder neuer) oder HACS (ältere Versionen), nach **Dynamic Tariff Check** suchen und installieren. Oder den Knopf oben nutzen.
 2. Home Assistant neu starten.
 3. **Einstellungen → Geräte & Dienste → Integration hinzufügen → Dynamic Tariff Check.**
 4. Deinen Arbeitspreis von der Stromrechnung eintragen (ct/kWh inkl. MwSt.). Alles andere ist schon ausgefüllt.
 5. Die Karte auf ein Dashboard legen: **Dashboard bearbeiten → Karte hinzufügen → Dynamic Tariff Check.**
+
+Wer das Repository früher als benutzerdefiniertes Repository in HACS hinzugefügt hat, kann diesen Eintrag jetzt entfernen. Die Integration bleibt installiert.
 
 ### Einrichtung
 
