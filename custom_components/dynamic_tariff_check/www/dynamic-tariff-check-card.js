@@ -6,7 +6,7 @@
  *   title: "Dynamic tariff?"
  */
 
-const CARD_VERSION = "0.1.0";
+const CARD_VERSION = "0.1.1";
 const SETUP_LINK = "/config/integrations/integration/dynamic_tariff_check";
 
 const TEXT = {
@@ -183,14 +183,18 @@ class DynamicTariffCheckCard extends HTMLElement {
 
   _findEntity() {
     const states = this._hass?.states || {};
+    const entities = this._hass?.entities || {};
+    // Only trust entities created by this integration, never a look-alike from MQTT or templates.
+    const ours = (id) => entities[id]?.platform === "dynamic_tariff_check";
     const configured = this._config?.entity;
-    if (configured && states[configured]?.attributes?.dynamic_tariff_check === true) return configured;
+    if (configured && ours(configured) && states[configured]?.attributes?.dynamic_tariff_check === true) {
+      return configured;
+    }
     const byAttr = Object.keys(states).find(
-      (id) => id.startsWith("sensor.") && states[id].attributes?.dynamic_tariff_check === true
+      (id) => id.startsWith("sensor.") && ours(id) && states[id].attributes?.dynamic_tariff_check === true
     );
     if (byAttr) return byAttr;
     // Unavailable entities lose their attributes: fall back to the registry.
-    const entities = this._hass?.entities || {};
     return Object.keys(entities).find(
       (id) => entities[id].platform === "dynamic_tariff_check"
         && entities[id].translation_key === "savings_total" && states[id]
@@ -345,10 +349,10 @@ class DynamicTariffCheckCard extends HTMLElement {
       </div>
       <div class="stats">
         <div><span class="k"><i class="sw fixed"></i>${this._esc(t.fixed)}</span>
-          <span class="v">${this._money(fixedTotal, cur)}</span>
+          <span class="v">${this._esc(this._money(fixedTotal, cur))}</span>
           <span class="s">${this._esc(this._ct(a.fixed_price || 0))}</span></div>
         <div><span class="k"><i class="sw dyn"></i>${this._esc(t.dynamic)}</span>
-          <span class="v">${this._money(dynTotal, cur)}</span>
+          <span class="v">${this._esc(this._money(dynTotal, cur))}</span>
           <span class="s">${this._esc(t.avg)} ${this._esc(this._ct(a.avg_dynamic_price || 0))}</span></div>
       </div>
       <div class="months">
@@ -361,8 +365,8 @@ class DynamicTariffCheckCard extends HTMLElement {
             ${idx === 0 ? "disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
           <div class="mdetail" aria-live="polite">
             <div class="mname">${this._esc(this._monthLabel(sel.month, true))}</div>
-            <div class="mvals">${this._esc(t.fixed)} ${this._money(sel.fixed || 0, cur)} ·
-              ${this._esc(t.dynamic)} ${this._money(sel.dynamic || 0, cur)}</div>
+            <div class="mvals">${this._esc(t.fixed)} ${this._esc(this._money(sel.fixed || 0, cur))} ·
+              ${this._esc(t.dynamic)} ${this._esc(this._money(sel.dynamic || 0, cur))}</div>
             <div class="s">${this._esc(selText)} · ${this._esc(t.month_detail(this._num(sel.kwh || 0)))}</div>
           </div>
           <button type="button" class="nav" data-step="1" aria-label="${this._esc(t.next)}"
