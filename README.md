@@ -17,7 +17,7 @@ Works in Germany and Austria (day-ahead zones DE-LU and AT). English and German.
 ## Quick start
 
 1. Open **Settings → Marketplace** (Home Assistant 2026.11 or newer) or HACS (older versions), search for **Dynamic Tariff Check** and install it. Or use the button above.
-2. Restart Home Assistant.
+2. Only with HACS (older versions): restart Home Assistant. The Marketplace needs no restart for the first installation.
 3. **Settings → Devices & services → Add integration → Dynamic Tariff Check.**
 4. Enter your energy price from your electricity bill (ct/kWh incl. VAT). Everything else is filled in already.
 5. Add the card to a dashboard: **Edit dashboard → Add card → Dynamic Tariff Check.**
@@ -27,7 +27,7 @@ Works in Germany and Austria (day-ahead zones DE-LU and AT). English and German.
 **Home Assistant 2026.11 or newer: Marketplace**
 
 1. Open **Settings → Marketplace** and search for **Dynamic Tariff Check**, or use the button above.
-2. Install it and restart Home Assistant.
+2. Install it. No restart is needed.
 3. Go to **Settings → Devices & services → Add integration → Dynamic Tariff Check**.
 
 **Older versions: HACS**
@@ -102,7 +102,7 @@ Für Deutschland und Österreich (Börsenpreis-Zonen DE-LU und AT). Die Oberflä
 ### Schnellstart
 
 1. **Einstellungen → Marketplace** öffnen (Home Assistant 2026.11 oder neuer) oder HACS (ältere Versionen), nach **Dynamic Tariff Check** suchen und installieren. Oder den Knopf oben nutzen.
-2. Home Assistant neu starten.
+2. Nur bei HACS (ältere Versionen): Home Assistant neu starten. Beim Marketplace ist für die erste Installation kein Neustart nötig.
 3. **Einstellungen → Geräte & Dienste → Integration hinzufügen → Dynamic Tariff Check.**
 4. Deinen Arbeitspreis von der Stromrechnung eintragen (ct/kWh inkl. MwSt.). Alles andere ist schon ausgefüllt.
 5. Die Karte auf ein Dashboard legen: **Dashboard bearbeiten → Karte hinzufügen → Dynamic Tariff Check.**
